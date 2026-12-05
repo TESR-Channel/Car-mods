@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>X4 M Sport Garage</title>
+<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* VOICE: a racing-game tuning screen — one glance, one thumb, the car always in view
+   IDEA: the customization bay of a console racer: car on a lit turntable, parts tray along the bottom
+   PICTURE: detailed coupe-SUV in a 3D garage with strip lights, bloom, mirror floor, see-through glass
+   COLOUR and TYPE: TESR CI — black bay, gold #C9A84C light and figures, crimson #8B0000 marks; Chakra Petch + IBM Plex Sans Thai
+   LAYOUT: stage fills the screen; bottom tray = current part, option cards, category bar; budget chip opens the bill sheet */
+:root{color-scheme:dark;--bg:#060607;--ink:#f2ede3;--mute:#a1998a;--line:rgba(201,168,76,.2);--line2:#2b2823;--card:#141312;--gold:#C9A84C;--gold2:#ecd58f;--red:#8B0000;--red2:#d01c28;--ok:#9fd6a0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+h1,h2,h3{font-family:"Chakra Petch","IBM Plex Sans Thai",sans-serif;margin:0}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.stage{position:relative;overflow:hidden;background:#060607}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#cv:active{cursor:grabbing}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 85% 80% at 50% 55%,transparent 55%,rgba(0,0,0,.5))}
+.top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 14px;pointer-events:none}
+.brand small{display:block;font:500 10px/1 "Chakra Petch";letter-spacing:.3em;color:var(--gold);margin-bottom:6px}
+.brand h1{font-size:clamp(22px,3.4vw,36px);line-height:1}
+.brand h1 em{font-style:normal;color:var(--gold)}
+.light .brand h1{color:#15130f}
+.money{pointer-events:auto;text-align:right;padding:8px 12px 9px;border-radius:14px;border:1px solid rgba(201,168,76,.55);background:linear-gradient(160deg,rgba(32,28,22,.85),rgba(8,8,9,.85));backdrop-filter:blur(10px)}
+.money small{display:block;font-size:11px;color:var(--mute);white-space:nowrap}
+.money b{display:block;font:700 clamp(17px,2.3vw,24px)/1.2 "Chakra Petch";color:var(--gold2);white-space:nowrap}
+.money.pulse{animation:pulse .5s}
+@keyframes pulse{40%{transform:scale(1.06);box-shadow:0 0 26px rgba(201,168,76,.5)}}
+.tools{position:absolute;right:10px;top:50%;transform:translateY(-46%);display:grid;gap:7px}
+.tools button{width:48px;padding:7px 0 4px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(10,10,11,.6);backdrop-filter:blur(10px);display:grid;justify-items:center;gap:1px;font-size:10.5px;color:#ddd6c8}
+.tools button[aria-pressed=true]{color:var(--gold2);border-color:rgba(201,168,76,.65)}
+.tools button:disabled{opacity:.35}
+.tools .shot{background:rgba(139,0,0,.85);border-color:#b3121c;color:#fff}
+.cams{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:24px;background:rgba(10,10,11,.6);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);max-width:calc(100% - 16px)}
+.cams button{min-height:34px;padding:0 12px;border-radius:18px;border:0;background:none;font-size:13px;color:#cfc8ba;white-space:nowrap}
+.cams button[aria-pressed=true]{background:var(--gold);color:#0b0a09;font-weight:600}
+.toast{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);padding:6px 14px;border-radius:16px;background:rgba(0,0,0,.66);border:1px solid var(--line);font-size:13px;color:var(--gold2);white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+.loader{position:absolute;inset:0;display:grid;place-items:center;background:#060607;transition:opacity .4s;z-index:3}
+.loader div{text-align:center;font:600 12px "Chakra Petch";letter-spacing:.3em;color:var(--gold)}
+.loader i{display:block;width:150px;height:2px;margin:12px auto 0;background:rgba(201,168,76,.2);overflow:hidden;position:relative}
+.loader i::after{content:"";position:absolute;inset:0;width:40%;background:var(--gold);animation:ld 1s ease-in-out infinite}
+@keyframes ld{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+@media(max-width:520px){.cams button{padding:0 10px}.tools{right:8px}}
+@media(max-height:680px){.tools{top:66px;transform:none;gap:5px}.tools button{width:42px;padding:8px 0;font-size:0;gap:0}}
+@media(max-height:520px){.tools{grid-auto-flow:column;top:auto;bottom:54px;right:8px}}
+</style>
+<div class="app">
+<div class="stage" id="stage">
+  <canvas id="cv" aria-label="รถ 3 มิติ ลากเพื่อหมุน"></canvas>
+  <div class="vig"></div>
+  <div class="top">
+    <div class="brand"><small>TESR GARAGE</small><h1>X4 <em>M SPORT</em></h1></div>
+    <button class="money" id="openBill" aria-label="เปิดใบประเมินงบ"><small>งบแต่ง · แตะดูรายการ</small><b id="hudTotal">0 ฿</b></button>
+  </div>
+  <div class="tools">
+    <button class="shot" id="shot"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z"/></svg>ถ่ายรูป</button>
+    <button id="undo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-2"/></svg>ย้อน</button>
+    <button id="rand"><svg class="i" viewBox="0 0 24 24"><path d="M5 5h14v14H5zM9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01"/></svg>สุ่ม</button>
+    <button id="scene" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6L4.2 4.2M19.8 19.8l-1.4-1.4M18.4 5.6l1.4-1.4M4.2 19.8l1.4-1.4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z"/></svg>สว่าง</button>
+    <button id="spin" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg>หมุน</button>
+    <button id="music" aria-pressed="false" aria-label="เพลงประกอบ เปิดหรือปิดตัวเล่น"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0z"/></svg>เพลง</button>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="cams" role="group" aria-label="มุมกล้อง">
+    <button data-cam="q" aria-pressed="true">¾ หน้า</button>
+    <button data-cam="s" aria-pressed="false">ข้าง</button>
+    <button data-cam="r" aria-pressed="false">¾ หลัง</button>
+    <button data-cam="w" aria-pressed="false">ล้อ</button>
+    <button data-cam="t" aria-pressed="false">บน</button>
+  </div>
+  <div class="loader" id="loader"><div>OPENING THE GARAGE<i></i></div></div>
+</div>
+
+<style>
+.tray{position:relative;background:linear-gradient(180deg,#161412,#0a0a0b);border-top:1px solid rgba(201,168,76,.4);box-shadow:0 -14px 40px rgba(0,0,0,.55)}
+.thead{display:flex;align-items:center;gap:10px;padding:9px 14px 3px;max-width:1100px;margin:0 auto}
+.tt{display:flex;align-items:baseline;gap:8px;overflow:hidden}
+.tt b{font:700 17px "Chakra Petch","IBM Plex Sans Thai";white-space:nowrap}
+.tt span{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tprice{margin-left:auto;font:600 14px "Chakra Petch","IBM Plex Sans Thai";color:var(--gold2);white-space:nowrap}
+.ibtn{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line2);background:#1a1815;font:700 14px "Chakra Petch";color:var(--gold2)}
+.note{position:absolute;left:10px;right:10px;bottom:calc(100% + 8px);max-width:560px;margin:0 auto;padding:10px 12px;border-radius:12px;background:rgba(22,20,17,.96);border:1px solid var(--line);font-size:13px;color:#d2c9b9;display:none;z-index:4}
+.note.on{display:block}
+.note i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:4px}
+.opts,.cats{display:flex;overflow-x:auto;scrollbar-width:none}
+.opts::-webkit-scrollbar,.cats::-webkit-scrollbar{display:none}
+.opts::before,.opts::after,.cats::before,.cats::after{content:"";margin:auto}
+.opts{gap:8px;padding:6px 14px 10px;scroll-snap-type:x proximity}
+.card{flex:none;width:108px;scroll-snap-align:center;position:relative;text-align:left;background:linear-gradient(180deg,#1a1815,var(--card));border:1px solid var(--line2);border-radius:14px;padding:7px 7px 8px;display:grid;gap:4px;align-content:start;transition:transform .15s,border-color .15s,box-shadow .15s}
+.card:active{transform:scale(.95)}
+.card[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 6px 24px rgba(201,168,76,.2);background:linear-gradient(180deg,#282217,#151310)}
+.card[aria-pressed=true]::after{content:"";position:absolute;top:5px;right:5px;width:17px;height:17px;border-radius:50%;background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='%230b0a09' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/12px no-repeat;box-shadow:0 0 0 2px #151310}
+.orb{height:40px;border-radius:9px;position:relative;overflow:hidden}
+.orb::after{content:"";position:absolute;inset:0;background:linear-gradient(170deg,rgba(255,255,255,.4) 0%,rgba(255,255,255,.06) 34%,transparent 50%,rgba(0,0,0,.35) 100%)}
+.orb.matte::after{background:linear-gradient(170deg,rgba(255,255,255,.1),transparent 50%,rgba(0,0,0,.25))}
+.wico{height:40px;display:grid;place-items:center;border-radius:9px;background:radial-gradient(circle,#27231b,#121110)}
+.wico svg{height:38px}
+.card .n{font-weight:600;font-size:12.5px;line-height:1.25;height:2.5em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card .p{font:600 12px "Chakra Petch","IBM Plex Sans Thai";color:var(--gold2);white-space:nowrap}
+.card .p.free{color:var(--ok)}
+.card .p i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:4px;vertical-align:1px}
+.card.sm{width:78px}.card.sm .n{height:1.25em;-webkit-line-clamp:1}
+.card.next{width:96px;place-content:center;justify-items:center;text-align:center;border-style:dashed;border-color:rgba(201,168,76,.45);color:var(--gold2);font-size:12px}
+.card.next b{font:700 14px "Chakra Petch","IBM Plex Sans Thai"}
+.dv{flex:none;align-self:center;width:46px;text-align:center;font-size:11px;line-height:1.3;color:var(--mute)}
+.tt b,.tprice{flex:none}
+.card[data-id=custom] .orb::before{content:"";position:absolute;left:5px;bottom:5px;width:15px;height:15px;border-radius:50%;background:conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);border:2px solid #fff;z-index:1}
+.picker{display:none;max-width:600px;margin:0 auto;padding:4px 14px 0;gap:5px}
+.picker.on{display:grid}
+.pk1,.pk3{display:flex;align-items:center;gap:8px}
+.sw{flex:none;position:relative;width:38px;height:38px;border-radius:12px;border:2px solid var(--gold);box-shadow:inset 0 0 0 2px #0b0a09;overflow:hidden;cursor:pointer}
+.sw input{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);opacity:0;padding:0;border:0;cursor:pointer}
+.hex{flex:none;width:98px;height:36px;border-radius:10px;border:1px solid var(--line2);background:#0e0d0c;font:600 15px "Chakra Petch",monospace;text-align:center;text-transform:uppercase;letter-spacing:.05em;color:var(--gold2)}
+.dots,.fins{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px 2px}
+.dots::-webkit-scrollbar,.fins::-webkit-scrollbar{display:none}
+.dots button{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);padding:0}
+.sl{display:grid;grid-template-columns:50px minmax(0,1fr) 40px;align-items:center;gap:8px;font-size:12.5px;color:var(--mute)}
+.sl output{font:600 13px "Chakra Petch";color:var(--ink);text-align:right}
+.sl input{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:transparent;touch-action:none;cursor:pointer}
+.sl input::-webkit-slider-runnable-track{height:12px;border-radius:7px;background:var(--tr,#333);border:1px solid rgba(255,255,255,.16)}
+.sl input::-moz-range-track{height:12px;border-radius:7px;background:var(--tr,#333);border:1px solid rgba(255,255,255,.16)}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-7px;border-radius:50%;background:var(--th,#fff);border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.75)}
+.sl input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--th,#fff);border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.75)}
+.seg{flex:none;display:flex;padding:2px;border-radius:11px;border:1px solid var(--line2);background:#0e0d0c}
+.seg button,.fins button{flex:none;min-height:30px;padding:0 11px;border-radius:9px;border:1px solid transparent;background:none;font-size:12.5px;color:#cfc8ba;white-space:nowrap}
+.fins button{border-color:var(--line2);background:#161412}
+.seg button[aria-pressed=true]{background:var(--gold);color:#0b0a09;font-weight:600}
+.fins button[aria-pressed=true]{border-color:var(--gold);color:var(--gold2);background:rgba(201,168,76,.12)}
+@media(max-height:900px){.app.pk .tools{grid-auto-flow:column;top:auto;bottom:54px;right:8px;transform:none;gap:5px}.app.pk .tools button{width:42px;padding:8px 0;font-size:0;gap:0}.app.pk .brand h1{font-size:20px}}
+@media(max-height:700px){.app.pk .opts{padding-bottom:6px}.app.pk .card .orb{height:24px}.app.pk .card .n{height:1.25em;-webkit-line-clamp:1}.picker{gap:3px}.sl input{height:25px}}
+.cats{gap:2px;padding:4px 8px 8px;border-top:1px solid rgba(255,255,255,.06)}
+.cats button{flex:none;min-width:62px;height:54px;padding:6px 6px 4px;border-radius:12px;border:1px solid transparent;background:none;display:grid;justify-items:center;gap:1px;font-size:11.5px;color:var(--mute);position:relative;white-space:nowrap}
+.cats button[aria-selected=true]{color:var(--gold2);background:rgba(201,168,76,.1);border-color:rgba(201,168,76,.45)}
+.cats .dot{position:absolute;top:5px;right:12px;width:6px;height:6px;border-radius:50%;background:var(--red2);box-shadow:0 0 8px var(--red2)}
+.cats .sum{color:#0b0a09;background:linear-gradient(180deg,#e6ca78,#C9A84C);font-weight:700;margin-left:4px;padding:6px 12px 4px}
+@media(min-width:900px){.card{width:124px}.orb,.wico{height:48px}.wico svg{height:46px}.cats button{min-width:76px;font-size:12.5px}}
+</style>
+<section class="tray">
+  <div class="note" id="note"></div>
+  <div class="thead"><div class="tt"><b id="tTitle"></b><span id="tSel"></span></div><div class="tprice" id="tPrice"></div><button class="ibtn" id="tInfo" aria-label="คำอธิบายหมวดนี้">i</button></div>
+  <div class="picker" id="picker" role="group" aria-label="ปรับสีเอง">
+    <div class="pk1"><label class="sw" id="pkSw" title="เปิดจานสีของเครื่อง"><input type="color" id="pkNative" aria-label="จานสีของเครื่อง"></label>
+      <input class="hex" id="pkHex" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="รหัสสี HEX">
+      <div class="dots" id="pkDots" role="group" aria-label="เริ่มจากสีสำเร็จ"></div></div>
+    <div class="sl"><span id="pl0"></span><input type="range" id="pk0" min="0" step="1" aria-labelledby="pl0"><output id="po0"></output></div>
+    <div class="sl"><span id="pl1"></span><input type="range" id="pk1" min="0" step="1" aria-labelledby="pl1"><output id="po1"></output></div>
+    <div class="sl"><span id="pl2"></span><input type="range" id="pk2" min="0" step="1" aria-labelledby="pl2"><output id="po2"></output></div>
+    <div class="pk3"><div class="seg" id="pkMode" role="group" aria-label="ชุดแถบปรับ"><button data-mode="hsv">เฉด</button><button data-mode="rgb">RGB</button></div><div class="fins" id="pkFins" role="group" aria-label="ผิวสี"></div></div>
+  </div>
+  <div class="opts" id="opts"></div>
+  <nav class="cats" id="cats" role="tablist" aria-label="หมวดชิ้นส่วน"></nav>
+</section>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.62);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .25s}
+.sheet.on{opacity:1;pointer-events:auto}
+.panel{position:absolute;left:0;right:0;bottom:0;max-width:620px;margin:0 auto;max-height:92%;overflow-y:auto;background:#12110f;border:1px solid rgba(201,168,76,.45);border-bottom:0;border-radius:22px 22px 0 0;padding:0 18px 30px;transform:translateY(40px);transition:transform .25s}
+.sheet.on .panel{transform:none}
+.shead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#12110f;padding:14px 0 10px;z-index:1}
+.shead h2{font-size:22px}
+.x{width:40px;height:40px;border-radius:50%;border:1px solid var(--line2);background:#1a1815;font-size:20px;line-height:1}
+.sub{font-size:13px;color:var(--mute);margin:0 0 8px}
+.bill table{width:100%;border-collapse:collapse;font-size:14px}
+.bill td{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
+.bill td:last-child{text-align:right;font-family:"Chakra Petch","IBM Plex Sans Thai";white-space:nowrap}
+.bill td small{display:block;color:var(--mute);font-size:12px}
+.bill td small a{color:#8f8676}
+.tot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:14px;flex-wrap:wrap}
+.tot b{font:700 26px "Chakra Petch";color:var(--gold2)}
+.carp{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:14px;color:var(--mute)}
+.carp input{width:150px;min-height:44px;border-radius:12px;border:1px solid var(--line2);background:#0a0a0b;padding:0 12px;font:600 16px "Chakra Petch";text-align:right}
+.grand{margin-top:10px;font-size:15px;color:var(--mute)}
+.grand b{color:var(--ink);font:700 19px "Chakra Petch"}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.acts button{min-height:46px;padding:0 18px;border-radius:24px;border:1px solid var(--line2);background:#1a1815;font-size:15px}
+.acts .pri{background:linear-gradient(180deg,#e6ca78,#C9A84C);color:#0b0a09;border-color:var(--gold);font-weight:700}
+.msg{font-size:13px;color:var(--gold2);min-height:20px;margin-top:8px}
+.lbl{font:500 11px/1 "Chakra Petch";letter-spacing:.24em;color:var(--gold);margin:26px 0 10px}
+.shops{display:grid;gap:8px}
+.shop{background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:11px 14px}
+.shop h3{font-size:16px}.shop p{margin:3px 0 0;font-size:14px;color:var(--mute)}.shop a{color:var(--gold2)}
+.srcs{font-size:13px;color:var(--mute);padding-left:20px;margin:8px 0 0}
+.srcs li{margin:5px 0;overflow-wrap:anywhere}.srcs a{color:#d6c48d}
+.fine{font-size:13px;color:var(--mute)}
+.tag{font-size:11px;padding:1px 8px;border-radius:8px;border:1px solid var(--line2);color:var(--mute)}.tag.th{border-color:#3f5f43;color:#a6d6a6}
+.made{display:flex;align-items:center;gap:10px;font:600 14px "Chakra Petch";letter-spacing:.12em;color:var(--gold);margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.made::before{content:"";width:26px;height:1px;background:var(--gold)}
+.modal,.coach{position:fixed;inset:0;z-index:40;display:none;place-items:center;background:rgba(0,0,0,.72);backdrop-filter:blur(5px);padding:16px}
+.modal.on,.coach.on{display:grid}
+.modal .box{background:#141210;border:1px solid var(--gold);border-radius:18px;padding:14px;max-width:960px;width:100%}
+.modal img{width:100%;border-radius:12px;display:block}
+.modal p{font-size:14px;color:var(--mute);margin:10px 4px}
+.go{min-height:46px;padding:0 22px;border-radius:24px;border:0;background:linear-gradient(180deg,#e6ca78,#C9A84C);color:#0b0a09;font-weight:700}
+.coach .box{max-width:340px;background:#151311;border:1px solid var(--gold);border-radius:20px;padding:20px}
+.coach h2{font-size:22px}
+.coach ol{margin:12px 0 16px;padding-left:22px;display:grid;gap:8px;font-size:14.5px}
+.coach ol b{color:var(--gold2)}
+.yt{position:fixed;left:8px;top:58px;z-index:20;width:202px;border-radius:12px;overflow:hidden;border:1px solid rgba(201,168,76,.6);background:#0b0a09;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.yt[hidden]{display:none}
+.ytb{display:flex;align-items:center;justify-content:space-between;gap:6px;height:28px;padding:0 3px 0 9px;font-size:11.5px;color:var(--gold2);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.ytb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ytb button{flex:none;width:28px;height:24px;border:0;border-radius:7px;background:rgba(255,255,255,.08);font-size:17px;line-height:1;color:#eee}
+.yt iframe,#ytp{display:block;width:200px;height:200px;border:0;background:#000}
+.yt.drag{opacity:.85}.yt.drag iframe{pointer-events:none}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-label="ใบประเมินงบแต่ง">
+  <div class="panel">
+    <div class="shead"><h2>ใบประเมินงบแต่ง</h2><button class="x" id="closeSheet" aria-label="ปิด">×</button></div>
+    <p class="sub">ราคาเป็นช่วงประมาณการ ใช้คุยกับร้านก่อนขอใบเสนอราคาจริง</p>
+    <div class="bill">
+      <table><tbody id="billRows"></tbody></table>
+      <div class="tot"><span>รวมค่าแต่ง</span><b id="billTotal">0 ฿</b></div>
+      <label class="carp">ราคารถที่จะซื้อ <input id="carPrice" inputmode="numeric" value="1,290,000"> บาท</label>
+      <div class="grand" id="grand"></div>
+      <div class="acts"><button class="pri" id="copySpec">คัดลอกสเปกส่งช่าง</button><button id="reset">รีเซ็ตเป็นรถเดิม</button></div>
+      <div class="msg" id="msg" role="status"></div>
+    </div>
+    <p class="lbl">WHERE TO BUILD IT</p>
+    <h2 style="font-size:19px;margin-bottom:10px">ร้านในไทยที่หาของและติดตั้งได้</h2>
+    <div class="shops" id="shops"></div>
+    <p class="lbl">PRICE SOURCES</p>
+    <h2 style="font-size:19px;margin-bottom:8px">ที่มาของราคา</h2>
+    <p class="fine">ช่วงราคา ณ ธ.ค. 2026 · <span class="tag th">ราคาไทย</span> คือเจอราคาจากร้านหรือแบรนด์ในไทย บางรายการเป็นของรุ่นใกล้เคียง เช่น 3 Series ต้องถามราคา X4 อีกที · <span class="tag">ประเมิน</span> คือแปลงจากราคาต่างประเทศราว 33 บาท/USD แล้วเผื่อค่าส่ง ภาษี และค่าติดตั้ง</p>
+    <ol class="srcs" id="srcs"></ol>
+    <p class="fine" style="margin-top:14px">โมเดลตัวถัง: “BMW X4 XDrive 2.0d” โดย henry C. จาก 3D Warehouse (ใช้ตาม General Model License) เป็นทรงก่อนไมเนอร์เชนจ์ ปี 2018–2021 · ล้อ เบรก ชิ้นคาร์บอน และฉากโรงรถทำเพิ่มโดย TESR ใช้ดูโทนสีและตำแหน่งชิ้นส่วน ทรงชิ้นแต่งจริงต่างกันไปตามยี่ห้อ · ไฟล์โมเดลใช้ได้เฉพาะในหน้านี้ ไม่แจกแยกไฟล์ · เพลงประกอบเล่นผ่านตัวเล่นของ YouTube: The Offspring – Pretty Fly (For a White Guy) ช่อง OffspringVEVO · เปลี่ยนสีทั้งคัน โหลดเตี้ย และฟิล์มเข้ม ควรเช็กข้อกำหนดกรมการขนส่งและแจ้งบริษัทประกันก่อนทำ</p>
+    <div class="made">MADE BY TESR</div>
+  </div>
+</div>
+<div class="modal" id="modal" role="dialog" aria-label="ภาพอ้างอิง"><div class="box"><img id="shotImg" alt="ภาพรถที่แต่งแล้ว"><p>กดค้างที่รูป (มือถือ) หรือคลิกขวา (คอม) แล้วเลือกบันทึกรูป ส่งให้ช่างเป็น Reference ได้เลย</p><button class="go" id="closeModal">ปิด</button></div></div>
+<div class="coach" id="coach" role="dialog" aria-label="วิธีเล่น"><div class="box"><h2>แต่งรถใน 3 ขั้น</h2>
+  <ol><li><b>เลือกหมวด</b>ที่แถบล่างสุด เช่น สี ล้อ คาร์บอน</li><li><b>แตะการ์ด</b>เพื่อลองใส่ รถจะเปลี่ยนให้เห็นทันที ลากที่รถเพื่อหมุน บีบเพื่อซูม</li><li><b>แตะยอดงบ</b>มุมขวาบน เพื่อดูใบประเมินและคัดลอกสเปกส่งช่าง</li></ol>
+  <button class="go" id="coachGo">เริ่มแต่งรถ</button></div></div>
+<div class="yt" id="yt" hidden><div class="ytb" id="ytBar"><span id="ytLbl">กำลังโหลดเพลง…</span><button id="ytX" aria-label="ปิดเพลง">×</button></div><div id="ytp"></div></div>
+
+<script>
+{
+/* ================= DATA ================= */
+const R={
+ dim:['Headlightmag: สเปกและขนาดตัวถัง X4 xDrive20d M Sport X (G02)','https://www.headlightmag.com/official-price-bmw-x4-xdrive20d-m-sport-x/'],
+ prime:['Prime Wrap Car (ราชพฤกษ์ นนทบุรี): wrap ทั้งคันเริ่ม 32,000 / PPF เริ่ม 36,000 บาท','https://primewrapcar.com/wrap-rot-complete-guide/'],
+ spdd:['SalePageDD: ราคา wrap สีรถทั้งคันตามขนาดรถ','https://salepagedd.com/blog-news-437/'],
+ lamina:['Lamina: ตารางราคาเริ่มต้นฟิล์มกรองแสงรอบคัน','https://www.laminafilms.com/en/article/car-window-tint-price'],
+ w787:['Alloy Wheels Direct: ล้อแท้ BMW 787M 20" สำหรับ X4 G02 (US$3,836/ชุด)','https://www.alloywheelsdirect.net/bmw_alloy_wheels/x4_g02_sports_activity_coupe_alloys/20_bmw_787m_wheel_6282'],
+ revo:['UroTuning: ล้อ Revo RF020 20" 5x112 flow-formed (US$372/วง)','https://www.urotuning.com/products/revo-rf020-20-5x112-gloss-black-rv852w101200'],
+ bbs:['BBS Japan: ราคาป้าย LM 20" 5x112 (¥208,000/วง)','https://bbs-japan.co.jp/en/products/category/vehicle/BMW/12GR20(G45)::5505507'],
+ eib:['Extreme Carstyling: Eibach Pro-Kit สำหรับ X4 G02 (€224, ราคาป้าย €407)','https://www.extreme-carstyling.nl/en/eb-e10-20-040-02-22-eibach-pro-kit'],
+ kw:['UroTuning: KW V3 coilover X3 G01 / X4 G02 (US$3,689)','https://www.urotuning.com/products/kw-suspensions-kw-v3-coilover-kit-bundle-bmw-x3-g01-bmw-x4-g02-with-edc'],
+ kw2:['DTS: KW V3 บน X4 G02 โหลดได้ 35–60 มม.','https://www.dtsshop.de/uk/references/bmw-tuning/bmw-x4-g02-coilovers'],
+ rw:['UroTuning: RW Carbon ลิ้นหน้าคาร์บอน X4 G02 (US$749.95)','https://www.urotuning.com/products/rw-carbon-bmw-g02-x4-carbon-fiber-front-lip-19-21'],
+ mo:['โมออโต้: ชุดแต่ง BMW (ลิ้นคาร์บอน 6,900–16,900 / ครอบกระจก 6,500–7,900 / กระจังดำ 2,900)','https://www.moautoo.com/category/60/bmw'],
+ zp:['ZPRacing: ชุดแต่ง BMW (ลิ้นข้าง 5,990–39,900 / ดิฟฟิวเซอร์ 12,000)','https://www.zpracing.com/category/101/bmw'],
+ mx:['Maxton Design ชุด X4 G02 (มาเลเซีย, RM900–1,800 ต่อชิ้น)','https://www.mudah.my/bmw-x4-g02-bodykit-maxton-design-101298741.htm'],
+ mil:['Millennium Auto M Life Store: ของแท้ M Performance (ฝาครอบกระจกคาร์บอน 41,630 บาท)','https://millenniumauto.co.th/bmw/m-life/'],
+ bw:['BimmerWorld: กระจัง Shadowline ดำ X3/X4 LCI (US$283–490)','https://www.bimmerworld.com/Body-Aero/Grilles/Front-Kidney-Grill-Shadowline-G01-X3-LCI-G02-X4-LCI.html'],
+ cal:['BCS Automotive (UK): พ่นสีคาลิปเปอร์ เริ่ม £42/ตัว','https://www.bcs-automotive.co.uk/standard-brake-caliper-painting/'],
+ fx:['Wise: อัตรา USD/THB','https://wise.com/gb/currency-converter/usd-to-thb-rate']
+};
+const STD=[25000,45000],PRE=[35000,60000];
+const C={
+ paint:{t:'สีตัวถัง',s:'สี',ic:'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z',groups:[
+  ['สีเดิม',[
+   {id:'f_white',n:'ขาวมุก (สีเดิม)',c:'#eeede8',f:'gloss',p:[0,0]},
+   {id:'f_black',n:'ดำแซฟไฟร์ (สีเดิม)',c:'#0d0f14',f:'metal',p:[0,0]},
+   {id:'f_grey',n:'เทาเมทัลลิก (สีเดิม)',c:'#5c6067',f:'metal',p:[0,0]},
+   {id:'f_blue',n:'น้ำเงินเมทัลลิก (สีเดิม)',c:'#1c3b8a',f:'metal',p:[0,0]},
+   {id:'f_red',n:'แดงเงา (สีเดิม)',c:'#a3111b',f:'gloss',p:[0,0]}]],
+  ['Wrap เปลี่ยนสี',[
+   {id:'w_cement',n:'เทาซีเมนต์ด้าน',c:'#7c8085',f:'matte',p:STD,th:1,r:['prime','spdd']},
+   {id:'w_chalk',n:'ขาวชอล์กด้าน',c:'#d9d6ce',f:'matte',p:STD,th:1,r:['prime','spdd']},
+   {id:'w_satblack',n:'ดำซาติน',c:'#141518',f:'satin',p:STD,th:1,r:['prime','spdd']},
+   {id:'w_crimson',n:'แดงเลือดหมู',c:'#650910',f:'metal',p:STD,th:1,r:['prime','spdd']},
+   {id:'w_khaki',n:'เขียวขี้ม้าซาติน',c:'#545f48',f:'satin',p:PRE,th:1,r:['spdd']},
+   {id:'w_purple',n:'ม่วงเมทัลลิกซาติน',c:'#3b2a5c',f:'satmet',p:PRE,th:1,r:['spdd']},
+   {id:'w_champ',n:'ทองแชมเปญซาติน',c:'#b39a6e',f:'satmet',p:PRE,th:1,r:['spdd']},
+   {id:'w_midnight',n:'น้ำเงินเที่ยงคืน',c:'#0e1a33',f:'metal',p:PRE,th:1,r:['spdd']}]]],
+  note:'เลือกสีเอง: ลากแถบปรับเฉด พิมพ์รหัสสี หรือแตะช่องสีเพื่อเปิดจานสีของเครื่อง · ราคาคิดแบบ wrap ร้านจะเทียบเฉดกับแคตตาล็อกฟิล์มให้ใกล้ที่สุด ถ้าพ่นสีใหม่ทั้งคันจะแพงกว่านี้ · Wrap ไม่ทำลายสีเดิม ลอกออกได้ · เปลี่ยนสีทั้งคันควรแจ้งประกันและเช็กเรื่องแจ้งขนส่ง'},
+ wheel:{t:'ล้อ',s:'ล้อ',ic:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zm0 6a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 3v6M12 15v6M3.5 9.5l5.7 1.6M14.8 12.9l5.7 1.6M6.5 19l3.6-4.6M13.9 9.6l3.6-4.6',groups:[['ทรงล้อ',[
+   {id:'stock',n:'ล้อเดิม 20" ก้านคู่',p:[0,0]},
+   {id:'y',n:'ล้อแท้ 20" ทรง Y (787M)',p:[130000,170000],r:['w787']},
+   {id:'flow',n:'Flow Forming 20" 10 ก้าน',p:[45000,80000],r:['revo']},
+   {id:'forged',n:'Forged 20" ก้านถี่ (แนว BBS LM)',p:[180000,260000],r:['bbs']}]]],
+   sub:'wcol',note:'ล้อเดิม X4 M Sport ไทยคือ 20 นิ้ว ยางหน้า 245/45 หลัง 275/40 · ล้อใหม่ต้องเช็ก offset และ PCD 5x112 · เปลี่ยนสีล้อเดิมคิดค่าพ่นสี ≈ 8,000–15,000 ฿ (ประเมิน)'},
+ wcol:{t:'สีล้อ',groups:[['สีล้อ',[
+   {id:'silver',n:'เทาเจียร',c:'#b5b8bc',p:[0,0]},
+   {id:'gun',n:'กันเมทัล',c:'#3a3d42',p:[0,0]},
+   {id:'black',n:'ดำเงา',c:'#0d0d0f',p:[0,0]},
+   {id:'bronze',n:'บรอนซ์',c:'#7a5a33',p:[0,0]},
+   {id:'gold',n:'ทอง',c:'#C9A84C',p:[0,0]}]]]},
+ carbon:{t:'ชุดคาร์บอน',s:'คาร์บอน',ic:'M4 4h16v16H4zM4 12h16M12 4v16M4 8l4-4M4 16l12-12M8 20l12-12M16 20l4-4',multi:1,groups:[['',[
+   {id:'lip',n:'ลิ้นหน้า',c:'carbon',p:[7000,25000],th:1,r:['mo','rw','mx']},
+   {id:'side',n:'ลิ้นข้าง',c:'carbon',p:[6000,40000],th:1,r:['zp','mx']},
+   {id:'diff',n:'ดิฟฟิวเซอร์หลัง',c:'carbon',p:[12000,20000],th:1,r:['zp','mx']},
+   {id:'spoiler',n:'สปอยเลอร์ฝาท้าย',c:'carbon',p:[3000,15000],r:['mx']},
+   {id:'mirror',n:'ฝาครอบกระจกมองข้าง',c:'carbon',p:[6500,42000],th:1,r:['mo','mil']}]]],note:'เลือกได้หลายชิ้น แตะซ้ำเพื่อถอดออก · ช่วงล่างของราคา = งานเทียบ · ช่วงบน = ของแท้ M Performance'},
+ susp:{t:'ช่วงล่าง',s:'ช่วงล่าง',ic:'M12 2v3M8 5h8M9 8l6 2-6 2 6 2-6 2 6 2M8 19h8M12 19v3',groups:[['',[
+   {id:'stock',n:'ความสูงเดิม',p:[0,0]},
+   {id:'spring',n:'สปริงโหลด Eibach (~25 มม.)',p:[18000,30000],r:['eib']},
+   {id:'kw',n:'โช้คสตรัท KW V3 (35–60 มม.)',p:[130000,170000],r:['kw','kw2']}]]],note:'X4 M Sport มีช่วงล่างปรับได้จากโรงงาน ต้องเลือกรุ่นสปริง/โช้คให้ตรงระบบ (มี/ไม่มี EDC)'},
+ grille:{t:'กระจังหน้า',s:'กระจัง',ic:'M3 8h18v8H3zM6 8v8M9 8v8M12 8v8M15 8v8M18 8v8',groups:[['',[
+   {id:'stock',n:'กรอบโครเมียมเดิม',c:'#c9cdd1',f:'chrome',p:[0,0]},
+   {id:'black',n:'ดำเงา Shadowline',c:'#08080a',f:'gloss',p:[2900,16000],th:1,r:['mo','bw']},
+   {id:'carbon',n:'คาร์บอน',c:'carbon',p:[15000,40000],r:['mil']}]]],note:'Shadowline เปลี่ยนกรอบกระจังและคิ้วขอบกระจกเป็นดำเงาพร้อมกัน · คาร์บอนเปลี่ยนเฉพาะกรอบกระจัง'},
+ caliper:{t:'คาลิปเปอร์เบรก',s:'เบรก',ic:'M5 12a7 7 0 0 1 14 0M8 12a4 4 0 0 1 8 0M5 12h3M16 12h3',groups:[['',[
+   {id:'stock',n:'น้ำเงิน M Sport เดิม',c:'#1e4ea8',f:'gloss',p:[0,0]},
+   {id:'red',n:'แดง',c:'#c3141f',f:'gloss',p:[4000,8000],r:['cal']},
+   {id:'yellow',n:'เหลือง',c:'#e3b31a',f:'gloss',p:[4000,8000],r:['cal']},
+   {id:'gold',n:'ทอง',c:'#C9A84C',f:'metal',p:[4000,8000],r:['cal']},
+   {id:'black',n:'ดำ',c:'#121212',f:'gloss',p:[4000,8000],r:['cal']}]]],note:'ราคาพ่นสีคาลิปเปอร์ 4 ล้อ เป็นการประเมิน'},
+ roof:{t:'หลังคา',s:'หลังคา',ic:'M3 14c2-5 6-7 9-7s7 2 9 7M3 14h18',groups:[['',[
+   {id:'body',n:'สีเดียวกับตัวรถ',c:'',p:[0,0]},
+   {id:'black',n:'Wrap ดำเงา',c:'#08080a',f:'gloss',p:[6000,12000],r:['prime']},
+   {id:'carbon',n:'Wrap ลายคาร์บอน',c:'carbon',p:[8000,15000],r:['prime']}]]],note:'ราคา wrap เฉพาะหลังคาเป็นการประเมิน ร้านส่วนใหญ่บอกราคาทั้งคัน'},
+ tint:{t:'ฟิล์มกรองแสง',s:'ฟิล์ม',ic:'M4 18L8 6h12l-2 12zM10 9l-2 6M14 9l-2 6',groups:[['',[
+   {id:'stock',n:'ฟิล์มเดิมที่ติดมา',p:[0,0]},
+   {id:'exe',n:'Lamina Executive Boost',p:[5700,5700],th:1,r:['lamina']},
+   {id:'spe',n:'Lamina Special Boost',p:[10000,10000],th:1,r:['lamina']},
+   {id:'cer',n:'Lamina Ceramatrix Boost',p:[20000,20000],th:1,r:['lamina']}]]],sub:'tlv',note:'ราคาเริ่มต้นรอบคันรวมบานหน้าจาก Lamina ราคาจริงขึ้นกับรุ่นรถ'},
+ ppf:{t:'ฟิล์มกันรอย PPF',s:'PPF',ic:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',groups:[['',[
+   {id:'none',n:'ไม่ติด',p:[0,0]},
+   {id:'full',n:'PPF ใสกันรอยทั้งคัน',p:[36000,80000],th:1,r:['prime']}]]],note:'PPF ติดทับสีหรือ wrap ช่วยกันหินกระเด็นและรอยขนแมว ผิวจะเงาฉ่ำขึ้น'}
+};
+const TABS=['paint','wheel','carbon','susp','grille','caliper','roof','tint','ppf'],CATS=['build',...TABS];
+const IC={build:'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z',sum:'M5 6h14M5 12h14M5 18h9'};
+const DEF={paint:'f_white',roof:'body',wheel:'stock',wcol:'silver',susp:'stock',carbon:[],grille:'stock',caliper:'stock',tint:'stock',tlv:60,ppf:'none',pcol:'#8b0000',pfin:'metal'};
+const PRESETS=[
+ ['เดิมจากโรงงาน','#eeede8',{...DEF},'#b5b8bc'],
+ ['Stealth ดำด้าน','#141518',{...DEF,paint:'w_satblack',roof:'black',wheel:'flow',wcol:'black',susp:'spring',carbon:['lip','diff','mirror'],grille:'black',caliper:'red',tint:'cer',tlv:80},'#c3141f'],
+ ['ดำทอง TESR','#0d0f14',{...DEF,paint:'f_black',roof:'carbon',wheel:'forged',wcol:'gold',susp:'spring',carbon:['lip','side','diff','spoiler','mirror'],grille:'carbon',caliper:'gold',tint:'cer',tlv:60},'#C9A84C'],
+ ['ขาวหรู Clean','#d9d6ce',{...DEF,paint:'w_chalk',wheel:'y',wcol:'gun',grille:'black',tint:'spe',tlv:40,ppf:'full'},'#3a3d42'],
+ ['Midnight Luxe','#0e1a33',{...DEF,paint:'w_midnight',roof:'black',wheel:'y',wcol:'black',grille:'black',caliper:'gold',carbon:['mirror','lip'],tint:'cer',tlv:60,ppf:'full'},'#C9A84C'],
+ ['เทาซีเมนต์ Track','#7c8085',{...DEF,paint:'w_cement',roof:'black',wheel:'forged',wcol:'bronze',susp:'kw',carbon:['lip','side','diff','spoiler'],grille:'black',caliper:'yellow',tint:'exe'},'#7a5a33']
+];
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+let S;try{S=JSON.parse(LS('x4garage3')||'null')}catch(e){}
+if(!S||typeof S!=='object')S={...DEF};S={...DEF,...S};if(!Array.isArray(S.carbon))S.carbon=[];
+const FINN={gloss:'เงา',metal:'เมทัลลิก',satin:'ซาติน',satmet:'ซาตินเมทัลลิก',matte:'ด้าน'};
+if(!/^#[0-9a-f]{6}$/.test(S.pcol))S.pcol=DEF.pcol;if(!FINN[S.pfin])S.pfin=DEF.pfin;
+const hsv2rgb=(h,s,v)=>{h=((h%360)+360)%360;const c=v*s,x=c*(1-Math.abs(h/60%2-1)),m=v-c;let r=0,g=0,b=0;if(h<60){r=c;g=x}else if(h<120){r=x;g=c}else if(h<180){g=c;b=x}else if(h<240){g=x;b=c}else if(h<300){r=x;b=c}else{r=c;b=x}return[Math.round((r+m)*255),Math.round((g+m)*255),Math.round((b+m)*255)]};
+const rgb2hsv=(r,g,b)=>{r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,mx?d/mx:0,mx]};
+const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),rgb2hex=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const custom=st=>({id:'custom',n:'สีกำหนดเอง '+st.pcol.toUpperCase()+' (RGB '+hex2rgb(st.pcol).join(', ')+') · '+FINN[st.pfin],c:st.pcol,f:st.pfin,p:[STD[0],PRE[1]],th:1,r:['prime','spdd']});
+const item=(cat,id,st)=>{if(cat==='paint'&&id==='custom')return custom(st||S);for(const g of C[cat].groups)for(const it of g[1])if(it.id===id)return it;return C[cat].groups[0][1][0]};
+const baht=n=>Math.round(n).toLocaleString('en-US');
+const rng=p=>p[1]===0?'0 ฿':p[0]===p[1]?baht(p[0])+' ฿':baht(p[0])+'–'+baht(p[1])+' ฿';
+const fk=n=>{const v=n/1000;return v%1?v.toFixed(1):String(v)};
+const rngK=p=>p[1]===0?'ของเดิม':p[0]===p[1]?fk(p[0])+'K ฿':fk(p[0])+'–'+fk(p[1])+'K ฿';
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const $=id=>document.getElementById(id);
+const linesOf=st=>{const L=[],add=(cat,label,it)=>L.push({cat,label,it,p:it.p});
+ add('paint','สีตัวถัง',item('paint',st.paint,{...DEF,...st}));
+ const rep=st.wheel==='stock'&&st.wcol!=='silver',w=item('wheel',st.wheel),wc=item('wcol',st.wcol);
+ L.push({cat:'wheel',label:'ล้อ',it:{...w,n:w.n+' · '+wc.n,r:rep?[]:w.r},p:rep?[8000,15000]:w.p,extra:rep?'พ่นสีล้อเดิม (ประเมิน)':''});
+ (st.carbon||[]).forEach(id=>add('carbon','คาร์บอน',item('carbon',id)));
+ add('susp','ช่วงล่าง',item('susp',st.susp));add('grille','กระจังหน้า',item('grille',st.grille));add('caliper','คาลิปเปอร์',item('caliper',st.caliper));add('roof','หลังคา',item('roof',st.roof));
+ const t=item('tint',st.tint);L.push({cat:'tint',label:'ฟิล์มกรองแสง',it:{...t,n:t.n+(st.tint!=='stock'?' · เข้ม '+st.tlv+'%':'')},p:t.p});
+ add('ppf','PPF',item('ppf',st.ppf));return L};
+const sumOf=st=>linesOf(st).reduce((a,l)=>[a[0]+l.p[0],a[1]+l.p[1]],[0,0]);
+const norm=s=>{const o={...DEF,...s,carbon:[...(s.carbon||[])].sort()};if(o.paint!=='custom'){o.pcol=DEF.pcol;o.pfin=DEF.pfin}return JSON.stringify(o)};
+
+/* ================= UI ================= */
+let tab='build',applyCar=()=>{},setCam=()=>{},focusPart=()=>{};const H=[];
+const changed=k=>k==='carbon'?S.carbon.length>0:k==='wheel'?(S.wheel!==DEF.wheel||S.wcol!==DEF.wcol):k==='paint'?!S.paint.startsWith('f_'):S[k]!==DEF[k];
+const catName=k=>k==='build'?'ชุดแต่ง':C[k].s;
+const ico=d=>`<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const renderCats=()=>{const el=$('cats'),sl=el.scrollLeft;el.innerHTML=CATS.map(k=>`<button role="tab" aria-selected="${k===tab}" data-tab="${k}">${ico(k==='build'?IC.build:C[k].ic)}${catName(k)}${k!=='build'&&changed(k)?'<span class="dot"></span>':''}</button>`).join('')+`<button class="sum" data-tab="sum">${ico(IC.sum)}สรุปงบ</button>`;el.scrollLeft=sl};
+const orb=it=>it.c==='carbon'?'<div class="orb" style="background:repeating-linear-gradient(45deg,#17171a 0 5px,#2c2d31 5px 10px)"></div>':it.c?`<div class="orb ${it.f==='matte'?'matte':''}" style="background:radial-gradient(ellipse at 30% 20%,${esc(it.c)}cc,${esc(it.c)} 60%,#000 170%)"></div>`:'<div class="orb" style="background:linear-gradient(120deg,#2a2722,#191714)"></div>';
+const wheelIcon=id=>{const sp=[],D=Math.PI/180,L=(a,w,r0=8,r1=27,sk=0)=>sp.push(`<line x1="${(40+r0*Math.cos(a)).toFixed(1)}" y1="${(40+r0*Math.sin(a)).toFixed(1)}" x2="${(40+r1*Math.cos(a+sk)).toFixed(1)}" y2="${(40+r1*Math.sin(a+sk)).toFixed(1)}" stroke-width="${w}"/>`);
+ if(id==='stock')for(let i=0;i<5;i++){L(i*72*D-6*D,3);L(i*72*D+6*D,3)}else if(id==='y')for(let i=0;i<5;i++){L(i*72*D,5,8,16);L(i*72*D,2.6,15,27,-.18);L(i*72*D,2.6,15,27,.18)}else if(id==='flow')for(let i=0;i<10;i++)L(i*36*D,3.2);else for(let i=0;i<10;i++){L(i*36*D,1.8,8,27,.28);L(i*36*D,1.8,8,27,-.28)}
+ return `<div class="wico"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="37" fill="#0c0c0c"/><circle cx="40" cy="40" r="28.5" fill="#1d1d20" stroke="#cfd2d6" stroke-width="2"/><g stroke="#cfd2d6" stroke-linecap="round">${sp.join('')}</g><circle cx="40" cy="40" r="7" fill="#cfd2d6"/></svg></div>`};
+const optCard=(cat,it,sm)=>`<button class="card${sm?' sm':''}" aria-pressed="false" data-cat="${cat}" data-id="${it.id}">${cat==='wheel'?wheelIcon(it.id):orb(it)}<span class="n">${esc(it.n)}</span>${sm?'':`<span class="p ${it.p[1]?'':'free'}">${it.th?'<i></i>':''}${rngK(it.p)}</span>`}</button>`;
+const renderOpts=()=>{let h='';
+ if(tab==='build')h=PRESETS.map((p,i)=>{const t=sumOf(p[2]);return `<button class="card" aria-pressed="false" data-preset="${i}"><div class="orb" style="background:linear-gradient(115deg,${p[1]} 0 66%,${p[3]} 66%)"></div><span class="n">${esc(p[0])}</span><span class="p ${t[1]?'':'free'}">${rngK(t)}</span></button>`}).join('');
+ else{const c=C[tab];if(tab==='paint')h+=optCard('paint',{...custom(S),n:'เลือกสีเอง ปรับเฉดอิสระ'})+'<span class="dv">สีเดิม</span>';c.groups.forEach(([g,items],gi)=>{if(gi)h+=`<span class="dv">${esc(g)}</span>`;h+=items.map(it=>optCard(tab,it)).join('')});
+  if(c.sub==='wcol')h+='<span class="dv">สีล้อ</span>'+C.wcol.groups[0][1].map(it=>optCard('wcol',{...it,f:'metal'},1)).join('');
+  if(c.sub==='tlv')h+='<span class="dv">ความเข้ม</span>'+[40,60,80].map(v=>`<button class="card sm" aria-pressed="false" data-tlv="${v}"><div class="orb" style="background:rgba(8,10,14,${(.3+v/115).toFixed(2)})"></div><span class="n">${v}%</span></button>`).join('')}
+ const nx=CATS[CATS.indexOf(tab)+1];h+=`<button class="card next" data-next="${nx||'sum'}"><span>ถัดไป</span><b>${nx?catName(nx):'สรุปงบ'} →</b></button>`;
+ $('opts').innerHTML=h;$('opts').scrollLeft=0;syncOpts()};
+const syncOpts=()=>{$('opts').querySelectorAll('.card').forEach(b=>{const d=b.dataset;let on=false;
+  if(d.preset!==undefined)on=norm(S)===norm(PRESETS[+d.preset][2]);else if(d.tlv)on=S.tint!=='stock'&&S.tlv===+d.tlv;else if(d.cat==='carbon')on=S.carbon.includes(d.id);else if(d.cat)on=S[d.cat]===d.id;
+  if(!d.next)b.setAttribute('aria-pressed',on)});
+ if(tab==='build'){$('tTitle').textContent='ชุดแต่งสำเร็จรูป';$('tSel').textContent='แตะเพื่อลองทั้งชุด แล้วปรับต่อเองได้';$('tPrice').textContent=''}
+ else{const ls=linesOf(S).filter(l=>l.cat===tab),p=ls.reduce((a,l)=>[a[0]+l.p[0],a[1]+l.p[1]],[0,0]);$('tTitle').textContent=C[tab].t;
+  $('tSel').textContent=ls.length?ls.map(l=>l.it.n).join(' + '):'ยังไม่ได้ใส่ · เลือกได้หลายชิ้น';$('tPrice').textContent=p[1]?rng(p):'ของเดิม'}
+ $('note').innerHTML=tab==='build'?'ชุดแต่งเป็นจุดเริ่มต้น เลือกแล้วเข้าไปปรับทีละหมวดได้ · ราคาบนการ์ดเป็นงบรวมทั้งชุดโดยประมาณ (K = พันบาท)':esc(C[tab].note||'')+'<br><i></i>จุดเขียว = เจอราคาจากร้านในไทย · ที่เหลือเป็นราคาประเมิน (K = พันบาท)';syncPicker()};
+let shown=[0,0],anim;
+const animTotal=to=>{cancelAnimationFrame(anim);const from=[...shown],t0=performance.now(),step=t=>{const k=Math.min((t-t0)/500,1),e=1-Math.pow(1-k,3);shown=[from[0]+(to[0]-from[0])*e,from[1]+(to[1]-from[1])*e];
+ $('hudTotal').textContent=(Math.round(shown[0])===Math.round(shown[1])?baht(shown[0]):baht(shown[0])+'–'+baht(shown[1]))+' ฿';if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)};
+let lastSum='';
+const renderBill=()=>{const L=linesOf(S),[lo,hi]=sumOf(S);
+ $('billRows').innerHTML=L.map(l=>{const refs=(l.it.r||[]).map(k=>Object.keys(R).indexOf(k)+1).map(i=>`<a href="#src-${i}">[${i}]</a>`).join(' ');
+  return `<tr><td>${esc(l.label)}<small>${esc(l.it.n)}${l.extra?' · '+esc(l.extra):''} ${refs}</small></td><td>${l.p[1]?rng(l.p):'<span style="color:var(--mute)">เดิม</span>'}</td></tr>`}).join('');
+ $('billTotal').textContent=lo===hi?baht(lo)+' ฿':baht(lo)+' – '+baht(hi)+' ฿';
+ if(lastSum!==lo+'-'+hi){animTotal([lo,hi]);if(lastSum){const m=$('openBill');m.classList.remove('pulse');void m.offsetWidth;m.classList.add('pulse')}lastSum=lo+'-'+hi}
+ const cp=parseInt(($('carPrice').value||'').replace(/[^\d]/g,''))||0;
+ $('grand').innerHTML=cp?`รถ + ชุดแต่ง ≈ <b>${baht(cp+lo)}${hi!==lo?' – '+baht(cp+hi):''} ฿</b>`:''};
+const renderAll=()=>{renderCats();syncOpts();renderBill();LS('x4garage3',JSON.stringify(S));$('undo').disabled=!H.length;applyCar()};
+const commit=fn=>{H.push(JSON.stringify(S));if(H.length>40)H.shift();fn();renderAll()};
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)};
+const goTab=k=>{if(k==='sum'){openSheet();return}tab=k;$('note').classList.remove('on');renderCats();renderOpts();focusPart(k);const b=$('cats').querySelector('[aria-selected=true]');if(b)b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})};
+const openSheet=()=>{renderBill();$('sheet').classList.add('on')};
+/* ---- custom colour picker ---- */
+let HV=rgb2hsv(...hex2rgb(S.pcol)),pkMode='hsv',pkPre=null;
+const PKL={hsv:[['เฉดสี',360,'°'],['ความสด',100,'%'],['สว่าง',100,'%']],rgb:[['แดง R',255,''],['เขียว G',255,''],['น้ำเงิน B',255,'']]};
+$('pkFins').innerHTML=Object.keys(FINN).map(k=>`<button data-fin="${k}" aria-pressed="false">${FINN[k]}</button>`).join('');
+$('pkDots').innerHTML=[['#8b0000','metal','แดง TESR'],['#c9a84c','satmet','ทอง TESR'],...C.paint.groups.flatMap(g=>g[1]).map(it=>[it.c,it.f,it.n])].map(d=>`<button data-c="${d[0]}" data-f="${d[1]}" style="background:${d[0]}" aria-label="เริ่มจากสี ${esc(d[2])}" title="${esc(d[2])}"></button>`).join('');
+const syncPicker=()=>{const on=tab==='paint'&&S.paint==='custom';$('picker').classList.toggle('on',on);document.querySelector('.app').classList.toggle('pk',on);if(!on)return;
+ const rgb=hex2rgb(S.pcol);if(rgb2hex(hsv2rgb(...HV))!==S.pcol){const n=rgb2hsv(...rgb);if(!n[1]||!n[2])n[0]=HV[0];if(!n[2])n[1]=HV[1];HV=n}
+ const [h,s,v]=HV,css=a=>`rgb(${a.join(',')})`,vals=pkMode==='hsv'?[Math.round(h),Math.round(s*100),Math.round(v*100)]:rgb;
+ const tr=pkMode==='hsv'?[`linear-gradient(90deg,${[0,60,120,180,240,300,360].map(x=>css(hsv2rgb(x,Math.max(s,.4),Math.max(v,.5)))).join(',')})`,`linear-gradient(90deg,${css(hsv2rgb(h,0,v))},${css(hsv2rgb(h,1,v))})`,`linear-gradient(90deg,#000,${css(hsv2rgb(h,s,1))})`]
+  :[0,1,2].map(i=>{const a=[...rgb],b=[...rgb];a[i]=0;b[i]=255;return `linear-gradient(90deg,${css(a)},${css(b)})`});
+ PKL[pkMode].forEach((L,i)=>{const el=$('pk'+i);el.max=L[1];el.value=vals[i];el.style.setProperty('--tr',tr[i]);el.style.setProperty('--th',S.pcol);$('pl'+i).textContent=L[0];$('po'+i).textContent=vals[i]+L[2]});
+ $('pkSw').style.background=S.pcol;$('pkNative').value=S.pcol;if(document.activeElement!==$('pkHex'))$('pkHex').value=S.pcol.toUpperCase();
+ $('pkFins').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fin===S.pfin));$('pkMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===pkMode));
+ const o=$('opts').querySelector('[data-id=custom] .orb');if(o){o.className='orb'+(S.pfin==='matte'?' matte':'');o.style.background=`radial-gradient(ellipse at 30% 20%,${S.pcol}cc,${S.pcol} 60%,#000 170%)`}};
+const pkLive=hex=>{if(!pkPre)pkPre=JSON.stringify(S);S.pcol=hex;S.paint='custom';applyCar();syncPicker()};
+const pkDone=()=>{if(pkPre&&pkPre!==JSON.stringify(S)){H.push(pkPre);if(H.length>40)H.shift()}pkPre=null;renderAll()};
+[0,1,2].forEach(i=>{const el=$('pk'+i);el.addEventListener('input',()=>{const x=+el.value;if(pkMode==='hsv'){HV[i]=i?x/100:x;pkLive(rgb2hex(hsv2rgb(...HV)))}else{const a=hex2rgb(S.pcol);a[i]=x;const n=rgb2hsv(...a);if(!n[1]||!n[2])n[0]=HV[0];if(!n[2])n[1]=HV[1];HV=n;pkLive(rgb2hex(a))}});el.addEventListener('change',pkDone)});
+$('pkNative').addEventListener('input',e=>pkLive(e.target.value.toLowerCase()));$('pkNative').addEventListener('change',pkDone);
+$('pkHex').addEventListener('change',e=>{let v=e.target.value.trim().replace(/^#?/,'#');if(/^#[0-9a-f]{3}$/i.test(v))v='#'+[1,2,3].map(i=>v[i]+v[i]).join('');
+ if(/^#[0-9a-f]{6}$/i.test(v)){pkLive(v.toLowerCase());pkDone();toast('สี '+v.toUpperCase())}else{e.target.value=S.pcol.toUpperCase();toast('ใส่รหัสสีแบบ #RRGGBB เช่น #8B0000')}});
+$('pkHex').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+$('pkDots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pkPre=JSON.stringify(S);S.pfin=b.dataset.f;pkLive(b.dataset.c);pkDone();toast('เริ่มจาก '+b.title+' แล้วปรับต่อได้')});
+$('pkFins').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&S.pfin!==b.dataset.fin){commit(()=>{S.pfin=b.dataset.fin});toast('ผิว'+FINN[b.dataset.fin])}});
+$('pkMode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pkMode=b.dataset.mode;syncPicker()}});
+$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)goTab(b.dataset.tab)});
+$('opts').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b)return;const d=b.dataset;
+ if(d.next){goTab(d.next);return}
+ if(d.preset!==undefined){const p=PRESETS[+d.preset];commit(()=>{S=JSON.parse(JSON.stringify(p[2]))});setCam('q');toast('ใส่ชุด '+p[0]);return}
+ if(d.tlv){if(S.tint==='stock'){toast('เลือกรุ่นฟิล์มก่อน แล้วค่อยเลือกความเข้ม');return}commit(()=>{S.tlv=+d.tlv});toast('ฟิล์มเข้ม '+d.tlv+'%');return}
+ const it=item(d.cat,d.id);
+ if(d.cat==='carbon'){const has=S.carbon.includes(d.id);commit(()=>{S.carbon=has?S.carbon.filter(x=>x!==d.id):[...S.carbon,d.id]});toast((has?'ถอด ':'ใส่ ')+it.n)}
+ else if(S[d.cat]!==d.id){commit(()=>{S[d.cat]=d.id});toast(it.n)}});
+$('tInfo').addEventListener('click',()=>$('note').classList.toggle('on'));
+$('openBill').addEventListener('click',openSheet);
+$('closeSheet').addEventListener('click',()=>$('sheet').classList.remove('on'));
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sheet').classList.remove('on')});
+$('carPrice').addEventListener('input',renderBill);
+$('carPrice').addEventListener('blur',e=>{const v=parseInt(e.target.value.replace(/[^\d]/g,''))||0;e.target.value=v?baht(v):''});
+$('undo').addEventListener('click',()=>{if(!H.length)return;S=JSON.parse(H.pop());renderAll();toast('ย้อนกลับ 1 ขั้น')});
+$('rand').addEventListener('click',()=>{const pk=a=>a[Math.floor(Math.random()*a.length)],ids=k=>C[k].groups.flatMap(g=>g[1]).map(i=>i.id);
+ commit(()=>{S={paint:pk(ids('paint')),roof:pk(['body','body','black','carbon']),wheel:pk(ids('wheel')),wcol:pk(ids('wcol')),susp:pk(ids('susp')),carbon:ids('carbon').filter(()=>Math.random()<.45),grille:pk(ids('grille')),caliper:pk(ids('caliper')),tint:pk(ids('tint')),tlv:pk([40,60,80]),ppf:pk(['none','none','full']),pcol:S.pcol,pfin:S.pfin};if(Math.random()<.3){S.paint='custom';S.pcol=rgb2hex(hsv2rgb(Math.random()*360,.35+Math.random()*.6,.25+Math.random()*.7));S.pfin=pk(Object.keys(FINN))}});setCam('q');toast('สุ่มชุดแต่งให้แล้ว ไม่ชอบกดย้อนได้')});
+$('reset').addEventListener('click',()=>{commit(()=>{S={...DEF,carbon:[]}});$('msg').textContent='กลับเป็นรถเดิมแล้ว'});
+$('copySpec').addEventListener('click',async()=>{const L=linesOf(S),[lo,hi]=sumOf(S),pc=item('paint',S.paint);
+ const txt='🔧 สเปกแต่ง BMW X4 M Sport (G02)\n\n'+L.map(l=>`• ${l.label}: ${l.it.n}${l.cat==='paint'&&S.paint!=='custom'?' ('+pc.c+')':''}${l.p[1]?' — '+rng(l.p):''}`).join('\n')+`\n\nงบแต่งรวมประมาณ ${lo===hi?baht(lo):baht(lo)+'–'+baht(hi)} บาท\n(ราคาประเมินจาก X4 M Sport Garage · ขอใบเสนอราคาจริงจากร้าน)`;
+ try{await navigator.clipboard.writeText(txt);$('msg').textContent='คัดลอกแล้ว วางใน LINE ส่งช่างได้เลย'}catch(e){$('msg').textContent='คัดลอกไม่ได้ในหน้านี้'}});
+$('shops').innerHTML=[
+ ['Prime Wrap Car','Wrap เปลี่ยนสี · PPF · ราชพฤกษ์ นนทบุรี','โทร 064-334-1401 · LINE @primewrapcar88','https://primewrapcar.com/wrap-rot-complete-guide/'],
+ ['Lamina (ตัวแทนติดตั้ง)','ฟิล์มกรองแสง · มีศูนย์ติดตั้งทั่วประเทศ','','https://www.laminafilms.com/en/article/car-window-tint-price'],
+ ['โมออโต้ (moautoo)','ชุดแต่ง BMW ลิ้น / ดิฟฟิวเซอร์ / กระจัง ขายออนไลน์','','https://www.moautoo.com/category/60/bmw'],
+ ['ZPRacing','ชุดแต่ง BMW ทรง M Performance','','https://www.zpracing.com/category/101/bmw'],
+ ['GT Costume','ร้านแต่ง BMW ชุด M Performance คาร์บอน','โทร 095-669-9668 · LINE @gtcostume',''],
+ ['Wilma Autoparts','ร้านแต่งและอะไหล่ BMW โดยเฉพาะ · สาทร กทม.','ติดต่อทาง Facebook','https://www.facebook.com/marketplace/item/441720948300819/'],
+ ['Millennium Auto · M Life Store','ของแท้ BMW M Performance (ดีลเลอร์)','','https://millenniumauto.co.th/bmw/m-life/']
+].map(s=>`<div class="shop"><h3>${esc(s[0])}</h3><p>${esc(s[1])}${s[2]?'<br>'+esc(s[2]):''}${s[3]?` · <a href="${esc(s[3])}" target="_blank" rel="noopener">เปิดเว็บ</a>`:''}</p></div>`).join('');
+$('srcs').innerHTML=Object.values(R).map((r,i)=>`<li id="src-${i+1}"><a href="${esc(r[1])}" target="_blank" rel="noopener">${esc(r[0])}</a></li>`).join('');
+if(!LS('x4coach'))$('coach').classList.add('on');
+$('coachGo').addEventListener('click',()=>{$('coach').classList.remove('on');LS('x4coach','1')});
+/* ---- background music: YouTube's own embedded player (stream stays on YouTube) ---- */
+const YTID='QtTR-_Klcq8',ytEl=$('yt');let YP=null,ytReady=false,ytSound=false;
+const ytLabel=t=>{$('ytLbl').textContent=t},ytVol=()=>{const s=LS('x4ytVol'),v=+s;return s===null||s===''||isNaN(v)?70:Math.max(0,Math.min(100,v))};
+const ytSync=()=>$('music').setAttribute('aria-pressed',!ytEl.hidden);
+const ytOn=()=>{try{YP.unMute();YP.setVolume(ytVol());YP.playVideo();ytSound=true;ytLabel('♪ เพลงประกอบ · ลากแถบนี้ย้ายได้')}catch(e){}};
+const ytMake=()=>{YP=new YT.Player('ytp',{width:200,height:200,videoId:YTID,playerVars:{autoplay:1,mute:1,controls:1,loop:1,playlist:YTID,playsinline:1,rel:0,origin:location.origin},events:{
+ onReady:e=>{ytReady=true;try{e.target.mute();e.target.playVideo()}catch(x){}ytLabel('แตะจอหนึ่งครั้งเพื่อเปิดเสียง')},
+ onError:e=>{ytLabel(e.data===101||e.data===150||e.data===153?'คลิปนี้เล่นนอก YouTube ไม่ได้':'เล่นคลิปไม่ได้')}}})};
+const ytLoad=()=>{if(YP)return;if(window.YT&&YT.Player){ytMake();return}window.onYouTubeIframeAPIReady=ytMake;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>ytLabel('โหลดตัวเล่น YouTube ไม่ได้');document.head.appendChild(s)};
+const ytKick=()=>{if(!YP||!ytReady||ytEl.hidden||ytSound)return;let st=-1;try{st=YP.getPlayerState()}catch(e){}if(st===2)return;ytOn()};
+['click','touchend','keydown'].forEach(ev=>document.addEventListener(ev,ytKick,{capture:true,passive:true}));
+const ytClose=()=>{ytEl.hidden=true;LS('x4ytOff','1');try{if(YP&&ytReady)YP.pauseVideo()}catch(e){}ytSync()};
+$('ytX').addEventListener('click',ytClose);
+$('music').addEventListener('click',()=>{if(!ytEl.hidden){ytClose();return}ytEl.hidden=false;LS('x4ytOff','0');if(YP&&ytReady)ytOn();else ytLoad();ytSync()});
+{const bar=$('ytBar'),clamp=()=>{if(ytEl.hidden)return;const r=ytEl.getBoundingClientRect();ytEl.style.left=Math.max(0,Math.min(innerWidth-r.width,r.left))+'px';ytEl.style.top=Math.max(0,Math.min(innerHeight-r.height,r.top))+'px'};let d=null;
+ bar.addEventListener('pointerdown',e=>{if(e.target.id==='ytX')return;const r=ytEl.getBoundingClientRect();d=[e.clientX-r.left,e.clientY-r.top];ytEl.classList.add('drag');try{bar.setPointerCapture(e.pointerId)}catch(x){}});
+ bar.addEventListener('pointermove',e=>{if(!d)return;ytEl.style.left=Math.max(0,Math.min(innerWidth-ytEl.offsetWidth,e.clientX-d[0]))+'px';ytEl.style.top=Math.max(0,Math.min(innerHeight-ytEl.offsetHeight,e.clientY-d[1]))+'px'});
+ const up=()=>{if(!d)return;d=null;ytEl.classList.remove('drag');LS('x4ytPos',ytEl.style.left+','+ytEl.style.top)};bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up);
+ const p=(LS('x4ytPos')||'').split(',');if(p.length===2&&/px$/.test(p[0])&&/px$/.test(p[1])){ytEl.style.left=p[0];ytEl.style.top=p[1]}
+ addEventListener('resize',clamp);if(LS('x4ytOff')!=='1'){ytEl.hidden=false;clamp();ytLoad()}ytSync()}
+if(location.hash==='#hq')window.__yt=()=>({shown:!ytEl.hidden,ready:ytReady,sound:ytSound,state:YP&&ytReady?YP.getPlayerState():null,muted:YP&&ytReady?YP.isMuted():null,label:$('ytLbl').textContent});
+
+/* ================= 3D ================= */
+const stage=$('stage'),cv=$('cv');
+const init3D=()=>{const T=window.THREE,mobile=Math.min(innerWidth,innerHeight)<700,HQ=location.hash==='#hq';
+const rd=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+let PR=Math.min(devicePixelRatio||1,mobile?1.5:2);rd.setPixelRatio(PR);rd.outputEncoding=T.sRGBEncoding;rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=1.05;
+rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;rd.shadowMap.autoUpdate=false;
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.1,90);sc.background=new T.Color(0x050506);sc.fog=new T.Fog(0x050506,20,48);
+const lin=h=>new T.Color(h).convertSRGBToLinear();
+const canvasTex=(w,h,fn,srgb=true)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(srgb)t.encoding=T.sRGBEncoding;t.anisotropy=8;return t};
+/* ---------- garage room ---------- */
+const room=new T.Group();sc.add(room);const RR=15,RH=6.4;
+const wallTex=canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#c9c9cd';g.fillRect(0,0,w,h);for(let i=0;i<32;i++){g.fillStyle=i%2?'#b9b9be':'#d8d8dc';g.fillRect(i*w/32+1,0,w/32-2,h)}g.fillStyle='rgba(0,0,0,.4)';[.3,.62].forEach(y=>g.fillRect(0,h*y,w,3))});wallTex.wrapS=T.RepeatWrapping;wallTex.repeat.set(2,1);
+const inside=g=>{const ia=g.index.array,n=g.attributes.normal.array;for(let q=0;q<ia.length;q+=3){const t=ia[q+1];ia[q+1]=ia[q+2];ia[q+2]=t}for(let q=0;q<n.length;q++)n[q]=-n[q];return g};
+const wallM=new T.MeshStandardMaterial({map:wallTex,color:0x17181c,roughness:.55,metalness:.35,envMapIntensity:.5});
+const wall=new T.Mesh(inside(new T.CylinderGeometry(RR,RR,RH,72,1,true)),wallM);wall.position.y=RH/2;room.add(wall);
+const ceilM=new T.MeshStandardMaterial({color:0x08080a,roughness:.9}),ceil=new T.Mesh(new T.CircleGeometry(RR,72),ceilM);ceil.rotation.x=Math.PI/2;ceil.position.y=RH;room.add(ceil);
+const floorB=new T.Mesh(new T.CircleGeometry(RR,48),new T.MeshBasicMaterial({color:0x0a0a0b}));floorB.rotation.x=-Math.PI/2;floorB.position.y=-.03;room.add(floorB);
+const LW=new T.MeshBasicMaterial({color:new T.Color(4.2,4.2,4.5)}),LG=new T.MeshBasicMaterial({color:new T.Color(3.2,2.4,1.05)}),LD=new T.MeshBasicMaterial({color:new T.Color(.55,.55,.62)});
+[-1.9,0,1.9].forEach((z,i)=>{const m=new T.Mesh(new T.PlaneGeometry(i===1?8:10.5,i===1?.26:.55),LW);m.rotation.x=Math.PI/2;m.position.set(0,RH-.04,z);room.add(m)});
+[-1,1].forEach(s=>{const m=new T.Mesh(new T.PlaneGeometry(.5,5.5),LW);m.rotation.x=Math.PI/2;m.position.set(s*6.4,RH-.04,0);room.add(m)});
+const ringL=new T.Mesh(new T.TorusGeometry(9,.05,8,160),LG);ringL.rotation.x=Math.PI/2;ringL.position.y=RH-.12;room.add(ringL);
+for(let i=0;i<16;i++){const a=(i+.5)/16*Math.PI*2,m=new T.Mesh(new T.BoxGeometry(.06,RH*.7,.06),i%4===0?LG:LD);m.position.set(Math.cos(a)*(RR-.2),RH*.42,Math.sin(a)*(RR-.2));room.add(m)}
+const cove=new T.Mesh(new T.TorusGeometry(RR-.15,.035,6,160),LG);cove.rotation.x=Math.PI/2;cove.position.y=.06;room.add(cove);
+const hemi=new T.HemisphereLight(0xfff3e0,0x0a0806,.16);sc.add(hemi);
+const key=new T.DirectionalLight(0xfff6ea,1.05);key.position.set(3,9,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:20});key.shadow.radius=6;key.shadow.bias=-.0004;sc.add(key);
+const rimG=new T.DirectionalLight(0xC9A84C,.45);rimG.position.set(-7,3,-6);sc.add(rimG);
+const rimC=new T.DirectionalLight(0xbfd4ff,.3);rimC.position.set(7,2.5,-5);sc.add(rimC);
+const pm=new T.PMREMGenerator(rd);
+const capEnv=()=>{const hid=[],bg=sc.background?sc.background.getHex():0x050506;sc.children.forEach(o=>{if(o!==room&&!o.isLight&&o.visible){o.visible=false;hid.push(o)}});room.position.y=-.9;const t=pm.fromScene(sc,.012).texture;room.position.y=0;hid.forEach(o=>o.visible=true);sc.background=new T.Color(bg);rd.setClearColor(0x000000,1);return t};
+let envN=capEnv(),envD=null;sc.environment=envN;
+/* ---------- floor + turntable ---------- */
+let mirror=null;const glazeMap=canvasTex(512,512,(g,w)=>{const gr=g.createRadialGradient(w/2,w/2,w*.08,w/2,w/2,w/2);gr.addColorStop(0,'rgba(255,255,255,.8)');gr.addColorStop(.6,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,1)');g.fillStyle=gr;g.fillRect(0,0,w,w)},false);
+const glaze=new T.Mesh(new T.CircleGeometry(RR,72),new T.MeshStandardMaterial({color:0x060606,roughness:.35,metalness:0,transparent:true,alphaMap:glazeMap,envMapIntensity:.25}));glaze.rotation.x=-Math.PI/2;glaze.position.y=.002;sc.add(glaze);
+const noMirror=()=>{if(mirror)mirror.visible=false;glaze.material.alphaMap=null;glaze.material.transparent=false;glaze.material.needsUpdate=true};
+if(T.Reflector){mirror=new T.Reflector(new T.CircleGeometry(RR,72),{clipBias:.003,textureWidth:512,textureHeight:512,color:0x8a8a8a});mirror.rotation.x=-Math.PI/2;sc.add(mirror)}else noMirror();
+const tt_=new T.Group();sc.add(tt_);
+const tTop=new T.Mesh(new T.CylinderGeometry(3.1,3.14,.04,96),new T.MeshStandardMaterial({color:0x050505,metalness:0,roughness:.85,envMapIntensity:.15}));tTop.position.y=.02;tTop.receiveShadow=true;tt_.add(tTop);
+const tEdge=new T.Mesh(new T.TorusGeometry(3.13,.018,12,160),new T.MeshPhysicalMaterial({color:lin('#C9A84C'),metalness:1,roughness:.18}));tEdge.rotation.x=Math.PI/2;tEdge.position.y=.035;tt_.add(tEdge);
+const led=new T.Mesh(new T.TorusGeometry(3.22,.007,6,200),new T.MeshBasicMaterial({color:new T.Color(2.2,1.7,.75)}));led.rotation.x=Math.PI/2;led.position.y=.008;tt_.add(led);
+const ledGlow=new T.Mesh(new T.RingGeometry(3.12,3.55,160),new T.MeshBasicMaterial({map:canvasTex(256,4,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'rgba(201,168,76,0)');gr.addColorStop(.25,'rgba(201,168,76,.5)');gr.addColorStop(1,'rgba(201,168,76,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}),transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
+{const uv=ledGlow.geometry.attributes.uv,p=ledGlow.geometry.attributes.position;for(let i=0;i<p.count;i++)uv.setXY(i,(Math.hypot(p.getX(i),p.getY(i))-3.12)/.43,.5)}ledGlow.rotation.x=-Math.PI/2;ledGlow.position.y=.005;tt_.add(ledGlow);
+const contact=new T.Mesh(new T.PlaneGeometry(5.7,2.7),new T.MeshBasicMaterial({map:canvasTex(256,128,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,4,w/2,h/2,w/2);gr.addColorStop(0,'rgba(0,0,0,.9)');gr.addColorStop(.55,'rgba(0,0,0,.55)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)},false),transparent:true,depthWrite:false}));contact.rotation.x=-Math.PI/2;contact.position.y=.041;tt_.add(contact);
+/* ---------- shared textures ---------- */
+const carbonTex=canvasTex(128,128,(g,w)=>{const s=8;for(let y=0;y<w/s;y++)for(let x=0;x<w/s;x++){const on=((x+y)>>1)%2,gr=g.createLinearGradient(x*s,y*s,x*s+(on?s:0),y*s+(on?0:s));gr.addColorStop(0,on?'#34353a':'#121214');gr.addColorStop(.5,on?'#1d1e21':'#26272b');gr.addColorStop(1,on?'#2a2b2f':'#141416');g.fillStyle=gr;g.fillRect(x*s,y*s,s,s)}});carbonTex.wrapS=carbonTex.wrapT=T.RepeatWrapping;carbonTex.repeat.set(.4,.4);
+const flake=canvasTex(256,256,(g,w)=>{const d=g.createImageData(w,w);for(let i=0;i<d.data.length;i+=4){d.data[i]=128+(Math.random()-.5)*90;d.data[i+1]=128+(Math.random()-.5)*90;d.data[i+2]=255;d.data[i+3]=255}g.putImageData(d,0,0)},false);flake.wrapS=flake.wrapT=T.RepeatWrapping;
+const discTex=canvasTex(256,256,(g,w)=>{const c=w/2,gr=g.createRadialGradient(c,c,20,c,c,c);gr.addColorStop(0,'#3a3a3a');gr.addColorStop(.42,'#5a5a5a');gr.addColorStop(.46,'#9a9a9a');gr.addColorStop(1,'#8a8a8a');g.fillStyle=gr;g.fillRect(0,0,w,w);g.fillStyle='#2a2a2a';for(let k=0;k<36;k++){const a=k*Math.PI/18;for(let j=0;j<3;j++){const r=c*(.6+j*.12),aa=a+j*.06;g.beginPath();g.arc(c+r*Math.cos(aa),c+r*Math.sin(aa),2.6,0,7);g.fill()}}});
+const tireTex=canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#2c2c2c';g.fillRect(0,0,w,h);const a=h*5/12,b=h*7/12;g.fillStyle='#232323';g.fillRect(0,a,w,b-a);g.fillStyle='#050505';[.22,.5,.78].forEach(f=>g.fillRect(0,a+(b-a)*f-2,w,4));
+ g.strokeStyle='#080808';g.lineWidth=2.5;for(let x=0;x<w;x+=16){g.beginPath();g.moveTo(x,a);g.lineTo(x+9,a+(b-a)*.2);g.moveTo(x+9,b);g.lineTo(x,b-(b-a)*.2);g.stroke()}
+ g.strokeStyle='#444';g.lineWidth=1.5;[.1,.33,.67,.9].forEach(f=>{g.beginPath();g.moveTo(0,h*f);g.lineTo(w,h*f);g.stroke()});
+ g.fillStyle='#5a5a5a';g.font='600 24px sans-serif';for(let k=0;k<3;k++){g.fillText('TESR SPORT',k*w/3+30,h*.25);g.fillText('245/45 R20',k*w/3+200,h*.25)}});tireTex.wrapS=T.RepeatWrapping;
+/* ---------- car: 3D model (car.bin) + materials ---------- */
+const XF=1.5,XR=XF-2.864,WR=.371,ZW=.812;
+const paintP=o=>new T.MeshPhysicalMaterial(Object.assign({color:0xffffff,metalness:.3,roughness:.35,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:1},o)),pianoP=()=>new T.MeshPhysicalMaterial({color:lin('#050506'),metalness:.1,roughness:.12,clearcoat:1,clearcoatRoughness:.02}),chromeP=()=>new T.MeshPhysicalMaterial({color:lin('#e8eaed'),metalness:1,roughness:.16,envMapIntensity:2}),carbonP=()=>new T.MeshPhysicalMaterial({map:carbonTex,metalness:.35,roughness:.4,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:.9});
+const plateTex=canvasTex(512,256,(g,w,h)=>{g.fillStyle='#f4f4f1';g.fillRect(0,0,w,h);g.strokeStyle='#111';g.lineWidth=9;g.strokeRect(9,9,w-18,h-18);g.fillStyle='#111';g.textAlign='center';g.textBaseline='middle';g.font='700 96px "Chakra Petch",sans-serif';g.fillText('TESR 2026',w/2,h*.45,w-70);g.font='600 28px sans-serif';g.fillText('X4 GARAGE',w/2,h*.8,w-70)});
+const M={paint:paintP(),piano:pianoP(),chrome:chromeP(),carbon:carbonP(),
+ trim:new T.MeshStandardMaterial({color:lin('#0b0b0c'),roughness:.52,metalness:.1,envMapIntensity:.8}),
+ glass:new T.MeshPhysicalMaterial({color:0x0a0d10,metalness:0,roughness:.03,clearcoat:1,clearcoatRoughness:0,transparent:true,opacity:.6,envMapIntensity:1.2}),
+ lens:new T.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.02,transparent:true,opacity:.14,envMapIntensity:1.8,depthWrite:false}),
+ lensr:new T.MeshPhysicalMaterial({color:lin('#8a1010'),metalness:0,roughness:.03,transparent:true,opacity:.4,envMapIntensity:1.5,depthWrite:false}),
+ tail:new T.MeshBasicMaterial({color:new T.Color(2.9,.2,.1)}),tailh:new T.MeshStandardMaterial({color:lin('#3a0608'),roughness:.25,metalness:.3}),refl:new T.MeshStandardMaterial({color:lin('#8a0c0c'),roughness:.25,emissive:lin('#2a0303')}),
+ drl:new T.MeshBasicMaterial({color:new T.Color(3.1,3.15,3.4)}),proj:new T.MeshPhysicalMaterial({color:lin('#141e30'),metalness:.9,roughness:.08,clearcoat:1}),
+ mglass:new T.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:.04}),liner:new T.MeshStandardMaterial({color:lin('#070707'),roughness:.92}),
+ cabin:new T.MeshStandardMaterial({color:lin('#0b0b0c'),roughness:.8,envMapIntensity:.25}),cabin2:new T.MeshStandardMaterial({color:lin('#19191a'),roughness:.95,envMapIntensity:.2}),seat:new T.MeshStandardMaterial({color:lin('#22130f'),roughness:.55,envMapIntensity:.35}),
+ tip:new T.MeshPhysicalMaterial({color:lin('#9da0a5'),metalness:1,roughness:.2}),plate:new T.MeshStandardMaterial({map:plateTex,roughness:.45}),under:new T.MeshStandardMaterial({color:lin('#080808'),roughness:.9}),
+ tire:new T.MeshStandardMaterial({map:tireTex,bumpMap:tireTex,bumpScale:.004,roughness:.86}),rim:new T.MeshPhysicalMaterial({color:0xb5b8bc,metalness:.9,roughness:.22,clearcoat:.6,clearcoatRoughness:.08}),
+ lip:new T.MeshPhysicalMaterial({color:lin('#e0e3e6'),metalness:1,roughness:.12}),barrel:new T.MeshStandardMaterial({color:lin('#3a3b3e'),metalness:.8,roughness:.45}),disc:new T.MeshStandardMaterial({map:discTex,metalness:.9,roughness:.38}),
+ cal:new T.MeshPhysicalMaterial({color:0x1e4ea8,metalness:.15,roughness:.3,clearcoat:1,clearcoatRoughness:.05})};
+const FIN={gloss:[.12,.32,1,.03,0],metal:[.22,.38,1,.015,.08],satin:[.2,.55,.2,.45,0],satmet:[.6,.46,.3,.38,.1],matte:[.12,.86,0,1,0]};
+const car=new T.Group(),bodyG=new T.Group();car.add(bodyG);sc.add(car);car.position.y=.04;
+const under=new T.Mesh(new T.BoxGeometry(3.9,.03,1.3),M.under);under.position.y=.26;bodyG.add(under);
+const ext=(shape,d,b=.006)=>{const g=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:b>0,bevelThickness:b,bevelSize:b,bevelSegments:3,curveSegments:14});g.translate(0,0,-d/2);return g};
+const parts={},ROLE={paint:'paint',roof:'paint',mcap:'paint',piano:'piano',trim:'trim',chrome:'chrome',kidney:'chrome',wtrim:'chrome',glass:'glass',lens:'lens',lensr:'lensr',tail:'tail',tailh:'tailh',refl:'refl',drl:'drl',proj:'proj',mglass:'mglass',liner:'liner',cabin:'cabin',cabin2:'cabin2',seat:'seat',tip:'tip',platef:'plate',plater:'plate'};
+const buildCar=meta=>{const s=atob(meta.b64),n=s.length,u8=new Uint8Array(n);for(let i=0;i<n;i++)u8[i]=s.charCodeAt(i);const ab=u8.buffer,base=0;
+ for(const m of meta.meshes){const g=new T.BufferGeometry(),q=new Uint16Array(ab,base+m.p,m.nv*3),P=new Float32Array(m.nv*3);for(let i=0;i<P.length;i++)P[i]=m.bmin[i%3]+q[i]/65535*m.bsize[i%3];
+  g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(new Int16Array(ab,base+m.nr,m.nv*3),3,true));
+  if(m.uv!==undefined){const u=new Uint16Array(ab,base+m.uv,m.nv*2),U=new Float32Array(m.nv*2);for(let i=0;i<U.length;i++)U[i]=m.umin[i%2]+u[i]/65535*m.usize[i%2];g.setAttribute('uv',new T.BufferAttribute(U,2))}
+  g.setIndex(new T.BufferAttribute(m.w===2?new Uint16Array(ab,base+m.i,m.nt*3):new Uint32Array(ab,base+m.i,m.nt*3),1));
+  const cf=m.n.indexOf('cf_')===0,mat=cf?M.carbon:m.c?new T.MeshStandardMaterial({color:new T.Color(m.c[0]/255,m.c[1]/255,m.c[2]/255).convertSRGBToLinear(),roughness:.35,metalness:.2}):M[ROLE[m.n]]||M.trim,me=new T.Mesh(g,mat);
+  me.castShadow=/^(paint|roof|trim|piano|mcap)$/.test(m.n);if(/^(glass|lens|lensr)$/.test(m.n))me.renderOrder=3;if(cf){me.visible=false;me.castShadow=true}parts[m.n]=me;bodyG.add(me)}};
+/* ---------- wheels ---------- */
+const D=Math.PI/180,lathe=(a,n)=>{const g=new T.LatheGeometry(a.map(p=>new T.Vector2(p[0],p[1])),n);g.rotateX(Math.PI/2);return g};
+const tireGeo=lathe([[.257,-.113],[.286,-.123],[.322,-.124],[.349,-.116],[.36,-.102],[.364,-.082],[.365,0],[.364,.082],[.36,.102],[.349,.116],[.322,.124],[.286,.123],[.257,.113]],80),barrelGeo=lathe([[.252,.05],[.248,0],[.246,-.11]],64),lipGeo=lathe([[.244,.052],[.252,.066],[.262,.062],[.264,.05],[.258,.044]],80);
+const spokeGeo=(r0,r1,w0,w1,d,sk=0)=>{const s=new T.Shape();s.moveTo(r0,-w0/2);s.lineTo(r1,-w1/2+sk);s.lineTo(r1,w1/2+sk);s.lineTo(r0,w0/2);s.closePath();return ext(s,d,.006)};
+const SPK={},spokes=st=>{if(SPK[st])return SPK[st];const a=[],add=(geo,an,dish)=>a.push({geo,an,dish});
+ if(st==='stock'){const g=spokeGeo(.055,.248,.036,.028,.03);for(let i=0;i<5;i++){add(g,i*72*D-6*D,.14);add(g,i*72*D+6*D,.14)}}
+ else if(st==='y'){const g1=spokeGeo(.055,.15,.05,.044,.034),g2=spokeGeo(.14,.248,.03,.022,.03);for(let i=0;i<5;i++){add(g1,i*72*D,.12);add(g2,i*72*D-10*D,.12);add(g2,i*72*D+10*D,.12)}}
+ else if(st==='flow'){const g=spokeGeo(.055,.248,.04,.026,.032);for(let i=0;i<10;i++)add(g,i*36*D,.2)}
+ else{const g1=spokeGeo(.06,.248,.018,.014,.024,.045),g2=spokeGeo(.06,.248,.018,.014,.024,-.045);for(let i=0;i<10;i++){add(g1,i*36*D,.1);add(g2,i*36*D,.1)}}return SPK[st]=a};
+const calGeo=(()=>{const s=new T.Shape();s.absarc(0,0,.208,-.42,.42,false);s.absarc(0,0,.148,.42,-.42,true);s.closePath();return ext(s,.07,.012)})(),wheels=[];
+[[XF,1],[XF,-1],[XR,1],[XR,-1]].forEach(([x,s])=>{const w=new T.Group();w.position.set(x,WR,ZW*s);w.scale.setScalar(WR/.365);if(s<0)w.rotation.y=Math.PI;
+ w.add(new T.Mesh(tireGeo,M.tire));w.add(new T.Mesh(barrelGeo,M.barrel));w.add(new T.Mesh(lipGeo,M.lip));
+ const disc=new T.Mesh(new T.CylinderGeometry(.19,.19,.026,48),M.disc);disc.rotation.x=Math.PI/2;disc.position.z=-.035;w.add(disc);
+ const cal=new T.Mesh(calGeo,M.cal);cal.position.z=-.03;cal.rotation.z=(s>0?100:80)*D;w.add(cal);
+ const face=new T.Group();face.position.z=.018;w.add(face);const hub=new T.Mesh(new T.CylinderGeometry(.068,.072,.03,40),M.rim);hub.rotation.x=Math.PI/2;hub.position.z=.035;w.add(hub);
+ const cap=new T.Mesh(new T.CylinderGeometry(.034,.034,.012,32),M.piano);cap.rotation.x=Math.PI/2;cap.position.z=.052;w.add(cap);
+ for(let i=0;i<5;i++){const a=i*72*D+36*D,n=new T.Mesh(new T.CylinderGeometry(.009,.009,.016,8),M.chrome);n.rotation.x=Math.PI/2;n.position.set(Math.cos(a)*.048,Math.sin(a)*.048,.05);w.add(n)}
+ w.userData.face=face;w.children[0].castShadow=true;car.add(w);wheels.push(w)});
+let curStyle='';const setSpokes=st=>wheels.forEach(w=>{const f=w.userData.face;while(f.children.length)f.remove(f.children[0]);spokes(st).forEach(p=>{const piv=new T.Group();piv.rotation.z=p.an;const m=new T.Mesh(p.geo,M.rim);m.rotation.y=-p.dish;piv.add(m);f.add(piv)})});
+/* ---------- apply config ---------- */
+const setPaint=(m,it,ppf)=>{const f=FIN[it.f]||FIN.gloss;m.color.copy(lin(it.c));m.metalness=f[0];m.roughness=f[1];m.clearcoat=ppf?1:f[2];m.clearcoatRoughness=ppf?Math.min(f[3],.06):f[3];const nm=f[4]?flake:null;if(m.normalMap!==nm){m.normalMap=nm;m.needsUpdate=true}if(f[4])m.normalScale.set(f[4],f[4])};
+let tgtY=0,shadowT=60;
+applyCar=()=>{const pc=item('paint',S.paint),ppf=S.ppf==='full';setPaint(M.paint,pc,ppf);
+ if(parts.paint){parts.roof.material=S.roof==='body'?M.paint:S.roof==='carbon'?M.carbon:M.piano;parts.kidney.material=S.grille==='stock'?M.chrome:S.grille==='black'?M.piano:M.carbon;parts.wtrim.material=S.grille==='stock'?M.chrome:M.piano;
+  parts.mcap.material=S.carbon.includes('mirror')?M.carbon:M.paint;['lip','side','diff','spoiler'].forEach(k=>{parts['cf_'+k].visible=S.carbon.includes(k)})}
+ const wc=item('wcol',S.wcol);M.rim.color.copy(lin(wc.c));M.rim.metalness=S.wcol==='black'?.35:.9;M.rim.roughness=S.wcol==='black'?.18:.24;M.lip.color.copy(lin(S.wcol==='black'?'#0d0d0f':S.wcol==='gold'?'#e0c36d':'#e0e3e6'));M.lip.metalness=S.wcol==='black'?.4:1;
+ if(curStyle!==S.wheel){setSpokes(S.wheel);curStyle=S.wheel}
+ const cl=item('caliper',S.caliper);M.cal.color.copy(lin(cl.c));M.cal.metalness=cl.f==='metal'?.8:.15;
+ M.glass.opacity=S.tint==='stock'?.8:{40:.87,60:.93,80:.975}[S.tlv];M.glass.color.copy(lin(S.tint==='stock'?'#0c1115':'#040506'));
+ tgtY={stock:0,spring:-.025,kw:-.05}[S.susp];shadowT=40};
+/* ---------- post: bloom ---------- */
+let comp=null,bloom=null,light=false,postTry=0;const gl=rd.getContext(),BL=()=>light?[.14,.975]:[.36,.94];
+const mkPost=()=>{try{if(!(T.EffectComposer&&T.UnrealBloomPass&&T.RenderPass&&T.ShaderPass&&T.CopyShader&&T.LuminosityHighPassShader&&T.WebGLMultisampleRenderTarget&&rd.capabilities.isWebGL2))return false;
+ const rt=new T.WebGLMultisampleRenderTarget(8,8,{format:T.RGBAFormat});rt.texture.encoding=T.sRGBEncoding;const c=new T.EffectComposer(rd,rt);c.addPass(new T.RenderPass(sc,cam));bloom=new T.UnrealBloomPass(new T.Vector2(256,256),BL()[0],.5,BL()[1]);bloom.basic.toneMapped=false;c.addPass(bloom);comp=c;size();return true}catch(e){comp=null;return false}};
+const dropBloom=()=>{comp=null;postTry=99};
+const draw=()=>{if(comp)comp.render();else rd.render(sc,cam)};
+/* ---------- scene modes ---------- */
+$('scene').addEventListener('click',e=>{light=!light;e.currentTarget.setAttribute('aria-pressed',light);stage.classList.toggle('light',light);
+ wallM.color.set(light?0xf2f0ea:0x17181c);ceilM.color.set(light?0xe6e3dc:0x08080a);floorB.material.color.set(light?0xb9b5ac:0x0a0a0b);glaze.material.color.set(light?0xcfcbc2:0x060606);tTop.material.color.set(light?0x2c2a27:0x050505);
+ hemi.intensity=light?.75:.16;sc.background=new T.Color(light?0xdedbd4:0x050506);sc.fog.color.set(light?0xdedbd4:0x050506);if(bloom){bloom.strength=BL()[0];bloom.threshold=BL()[1]}
+ if(light&&!envD)envD=capEnv();sc.environment=light?envD:envN;shadowT=10});
+/* ---------- camera + controls ---------- */
+const CAMS={q:[.72,.2,10.8,0,.72,0],s:[Math.PI/2,.08,10.8,0,.72,0],r:[2.5,.2,10.8,0,.75,0],w:[1.25,.07,5.6,1.5,.42,.85],t:[1.15,1.15,11.5,0,.55,0],f:[.03,.1,9.6,0,.7,0]},FOCUS={build:'q',paint:'q',wheel:'w',caliper:'w',carbon:'q',susp:'s',grille:'f',roof:'t',tint:'s',ppf:'q'};
+let th=-.2,ph=.36,dist=14,tth=.72,tph=.2,tdist=10.8,auto=true,lastInt=performance.now()+1200;const tg=new T.Vector3(0,.72,0),ttg=tg.clone();
+setCam=k=>{const c=CAMS[k];tth=c[0]+Math.round((th-c[0])/(2*Math.PI))*2*Math.PI;tph=c[1];tdist=c[2];ttg.set(c[3],c[4],c[5]);lastInt=performance.now();document.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cam===k))};
+focusPart=t=>setCam(FOCUS[t]||'q');
+document.querySelectorAll('[data-cam]').forEach(b=>b.addEventListener('click',()=>setCam(b.dataset.cam)));
+$('spin').addEventListener('click',e=>{auto=!auto;e.currentTarget.setAttribute('aria-pressed',auto)});
+const pts=new Map();
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});lastInt=performance.now();document.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed','false'))});
+cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);
+ if(pts.size===1){tth-=(e.clientX-p.x)*.008;tph=Math.min(Math.max(tph+(e.clientY-p.y)*.005,.02),1.3)}
+ else if(pts.size===2){const [a,b]=[...pts.values()],d0=Math.hypot(a.x-b.x,a.y-b.y);p.x=e.clientX;p.y=e.clientY;const [c,d]=[...pts.values()];tdist=Math.min(Math.max(tdist*d0/Math.max(Math.hypot(c.x-d.x,c.y-d.y),1),3),16);lastInt=performance.now();return}
+ p.x=e.clientX;p.y=e.clientY;lastInt=performance.now()});
+const up=e=>pts.delete(e.pointerId);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();tdist=Math.min(Math.max(tdist*(1+e.deltaY*.001),3),16);lastInt=performance.now()},{passive:false});
+const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;rd.setPixelRatio(PR);rd.setSize(w,h,false);if(comp)comp.setSize(Math.round(w*PR),Math.round(h*PR));cam.aspect=w/h;cam.fov=w<h*1.1?40:30;cam.updateProjectionMatrix();if(mirror)mirror.getRenderTarget().setSize(Math.min(Math.round(w*.6),900),Math.min(Math.round(h*.6),900))};
+new ResizeObserver(size).observe(stage);size();
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;if(reduce){th=tth;ph=tph;dist=tdist}
+let t0=0,fc=0,acc=0,ql=0,checked=false;
+let fr=0;const loop=t=>{const ms=t-t0,dt=Math.min(ms/16.7,3);t0=t;fr++;if(auto&&!reduce&&t-lastInt>3500&&!pts.size)tth+=.0022*dt;
+ const k=1-Math.pow(.92,dt);th+=(tth-th)*k;ph+=(tph-ph)*k;dist+=(tdist-dist)*k;tg.lerp(ttg,k);bodyG.position.y+=(tgtY-bodyG.position.y)*k;
+ const tn=Math.tan(cam.fov*Math.PI/360),dd=dist*Math.max((cam.aspect<1?.245:.29)/Math.max(tn*cam.aspect,.2),.145/tn);cam.position.set(tg.x+dd*Math.cos(ph)*Math.cos(th),tg.y+dd*Math.sin(ph)+.2,tg.z+dd*Math.cos(ph)*Math.sin(th));cam.lookAt(tg);
+ if(shadowT>0){shadowT--;rd.shadowMap.needsUpdate=true}led.material.color.setRGB(2+.3*Math.sin(t*.002),1.55+.25*Math.sin(t*.002),.7);
+ draw();
+ if(!comp&&postTry<40&&fr>8){postTry++;if(mkPost()){fc=0;acc=0}}
+ if(comp&&!checked&&fr>12){checked=true;try{const px=new Uint8Array(64*4);gl.readPixels((gl.drawingBufferWidth>>1)-4,(gl.drawingBufferHeight>>2),8,8,gl.RGBA,gl.UNSIGNED_BYTE,px);let sm=0;for(let i=0;i<px.length;i+=4)sm+=px[i]+px[i+1]+px[i+2];if(!sm){dropBloom();draw()}}catch(e){}}
+ if(!HQ&&ql<3){fc++;if(fc>25)acc+=ms;if(fc===85){if(acc/60>38){ql++;if(ql===1&&comp)dropBloom();else if(ql<=2&&mirror&&mirror.visible)noMirror();else{PR=1;size()}}fc=0;acc=0}}
+ requestAnimationFrame(loop)};
+requestAnimationFrame(t=>{t0=t;loop(t)});
+carBin.then(ab=>{buildCar(ab);applyCar();shadowT=40;fc=0;acc=0;const L=$('loader');L.style.opacity=0;setTimeout(()=>L.remove(),400)}).catch(e=>{console.error(e);$('loader').firstElementChild.textContent='โหลดโมเดลรถไม่ได้ ลองรีเฟรชหน้า'});
+$('shot').addEventListener('click',()=>{draw();const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const g=c.getContext('2d');g.drawImage(cv,0,0);
+ const s=c.width/1200;g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,c.height-56*s,c.width,56*s);g.fillStyle='#C9A84C';g.font=`600 ${20*s}px "Chakra Petch",sans-serif`;g.fillText('X4 M SPORT · '+item('paint',S.paint).n,24*s,c.height-21*s);
+ g.textAlign='right';g.fillStyle='#e9e2d2';g.font=`500 ${16*s}px "Chakra Petch",sans-serif`;const [lo,hi]=sumOf(S);g.fillText((hi?'งบแต่ง ≈ '+baht(lo)+'–'+baht(hi)+' ฿   ':'')+'MADE BY TESR',c.width-24*s,c.height-22*s);
+ $('shotImg').src=c.toDataURL('image/jpeg',.93);$('modal').classList.add('on')});
+};
+$('closeModal').addEventListener('click',()=>$('modal').classList.remove('on'));
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').classList.remove('on')});
+renderCats();renderOpts();renderAll();
+const carBin=fetch('car.json').then(r=>r.ok?r.json():Promise.reject(new Error('car.json '+r.status)));carBin.catch(()=>{});
+const loadJS=src=>new Promise((res,rej)=>{const x=document.createElement('script');x.src=src;x.async=false;x.crossOrigin='anonymous';x.onload=res;x.onerror=rej;document.head.appendChild(x)}),J='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/';
+(async()=>{try{await loadJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+ const mir=loadJS(J+'objects/Reflector.js').catch(()=>0);['shaders/CopyShader.js','postprocessing/EffectComposer.js','postprocessing/ShaderPass.js','postprocessing/RenderPass.js','shaders/LuminosityHighPassShader.js','postprocessing/UnrealBloomPass.js'].forEach(f=>loadJS(J+f).catch(()=>0));
+ await Promise.race([mir,new Promise(r=>setTimeout(r,1500))]);init3D();applyCar()}catch(e){$('loader').firstElementChild.textContent='โหลด 3D ไม่ได้ ลองรีเฟรชหน้า';console.error(e)}})();
+}
+</script>
+</body>
+</html>
