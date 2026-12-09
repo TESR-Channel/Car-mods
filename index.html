@@ -149,6 +149,8 @@ svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stro
 .cats button{flex:none;min-width:62px;height:54px;padding:6px 6px 4px;border-radius:12px;border:1px solid transparent;background:none;display:grid;justify-items:center;gap:1px;font-size:11.5px;color:var(--mute);position:relative;white-space:nowrap}
 .cats button[aria-selected=true]{color:var(--gold2);background:rgba(201,168,76,.1);border-color:rgba(201,168,76,.45)}
 .cats .dot{position:absolute;top:5px;right:12px;width:6px;height:6px;border-radius:50%;background:var(--red2);box-shadow:0 0 8px var(--red2)}
+.cats .gd{color:var(--gold2);border-color:rgba(201,168,76,.35);margin-left:4px}
+.app.dock .cats .gd{margin-left:0}
 .cats .sum{color:#0b0a09;background:linear-gradient(180deg,#e6ca78,#C9A84C);font-weight:700;margin-left:4px;padding:6px 12px 4px}
 @media(min-width:900px){.card{width:124px}.orb,.wico{height:48px}.wico svg{height:46px}.cats button{min-width:76px;font-size:12.5px}}
 </style>
@@ -397,7 +399,7 @@ let tab='build',applyCar=()=>{},setCam=()=>{},focusPart=()=>{},viewDY=0,resize3D
 const changed=k=>k==='carbon'?S.carbon.length>0:k==='wheel'?(S.wheel!==DEF.wheel||S.wcol!==DEF.wcol):k==='paint'?!S.paint.startsWith('f_'):S[k]!==DEF[k];
 const catName=k=>k==='build'?'ชุดแต่ง':C[k].s;
 const ico=d=>`<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
-const renderCats=()=>{const el=$('cats'),sl=el.scrollLeft;el.innerHTML=CATS.map(k=>`<button role="tab" aria-selected="${k===tab}" data-tab="${k}">${ico(k==='build'?IC.build:C[k].ic)}${catName(k)}${k!=='build'&&changed(k)?'<span class="dot"></span>':''}</button>`).join('')+`<button class="sum" data-tab="sum">${ico(IC.sum)}สรุปงบ</button>`;el.scrollLeft=sl};
+const renderCats=()=>{const el=$('cats'),sl=el.scrollLeft;el.innerHTML=CATS.map(k=>`<button role="tab" aria-selected="${k===tab}" data-tab="${k}">${ico(k==='build'?IC.build:C[k].ic)}${catName(k)}${k!=='build'&&changed(k)?'<span class="dot"></span>':''}</button>`).join('')+`<button class="sum" data-tab="sum">${ico(IC.sum)}สรุปงบ</button><button class="gd" data-go="kits.html">${ico('M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6')}คู่มือ</button>`;el.scrollLeft=sl};
 const orb=it=>it.c==='carbon'?'<div class="orb" style="background:repeating-linear-gradient(45deg,#17171a 0 5px,#2c2d31 5px 10px)"></div>':it.c?`<div class="orb ${it.f==='matte'?'matte':''}" style="background:radial-gradient(ellipse at 30% 20%,${esc(it.c)}cc,${esc(it.c)} 60%,#000 170%)"></div>`:'<div class="orb" style="background:linear-gradient(120deg,#2a2722,#191714)"></div>';
 const wheelIcon=id=>{const sp=[],D=Math.PI/180,L=(a,w,r0=8,r1=27,sk=0)=>sp.push(`<line x1="${(40+r0*Math.cos(a)).toFixed(1)}" y1="${(40+r0*Math.sin(a)).toFixed(1)}" x2="${(40+r1*Math.cos(a+sk)).toFixed(1)}" y2="${(40+r1*Math.sin(a+sk)).toFixed(1)}" stroke-width="${w}"/>`);
  if(id==='stock')for(let i=0;i<5;i++){L(i*72*D-6*D,3);L(i*72*D+6*D,3)}else if(id==='y')for(let i=0;i<5;i++){L(i*72*D,5,8,16);L(i*72*D,2.6,15,27,-.18);L(i*72*D,2.6,15,27,.18)}else if(id==='flow')for(let i=0;i<10;i++)L(i*36*D,3.2);else for(let i=0;i<10;i++){L(i*36*D,1.8,8,27,.28);L(i*36*D,1.8,8,27,-.28)}
@@ -457,7 +459,7 @@ $('pkHex').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 $('pkDots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pkPre=JSON.stringify(S);S.pfin=b.dataset.f;pkLive(b.dataset.c);pkDone();toast('เริ่มจาก '+b.title+' แล้วปรับต่อได้')});
 $('pkFins').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&S.pfin!==b.dataset.fin){commit(()=>{S.pfin=b.dataset.fin});toast('ผิว'+FINN[b.dataset.fin])}});
 $('pkMode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pkMode=b.dataset.mode;syncPicker()}});
-$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)goTab(b.dataset.tab)});
+$('cats').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){location.href=g.dataset.go;return}const b=e.target.closest('[data-tab]');if(b)goTab(b.dataset.tab)});
 $('opts').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b)return;const d=b.dataset;
  if(d.next){goTab(d.next);return}
  if(d.preset!==undefined){const p=PRESETS[+d.preset];commit(()=>{S=JSON.parse(JSON.stringify(p[2]))});setCam('q');toast('ใส่ชุด '+p[0]);return}
@@ -673,7 +675,7 @@ $('shot').addEventListener('click',()=>{draw();const c=document.createElement('c
 };
 $('closeModal').addEventListener('click',()=>$('modal').classList.remove('on'));
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').classList.remove('on')});
-renderCats();renderOpts();renderAll();
+renderCats();renderOpts();renderAll();if(location.hash==='#paint')goTab('paint');
 const carBin=fetch('car.json').then(r=>r.ok?r.json():Promise.reject(new Error('car.json '+r.status)));carBin.catch(()=>{});
 const loadJS=src=>new Promise((res,rej)=>{const x=document.createElement('script');x.src=src;x.async=false;x.crossOrigin='anonymous';x.onload=res;x.onerror=rej;document.head.appendChild(x)}),J='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/';
 (async()=>{try{await loadJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
